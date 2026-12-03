@@ -117,7 +117,7 @@ export default function GuideHebergeur() {
 
         <section aria-labelledby="questions" className="grid items-center gap-5 rounded-xl2 border border-line bg-white p-5 sm:grid-cols-[110px_1fr]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/snookie/snookie.png" alt="Snookie, la mascotte de Chez Léon, un chien qui tient un micro" width={350} height={438} loading="lazy" className="mx-auto h-32 w-auto" />
+          <img src="/snookie/snookie.png" alt="Snookie, la mascotte de Chez Léon, en t-shirt Chez Léon avec son casque de vélo" width={680} height={880} loading="lazy" className="mx-auto h-32 w-auto" />
           <div>
             <h2 id="questions" className="mb-2 font-display text-3xl font-bold text-forest">Une question ?</h2>
             <p>

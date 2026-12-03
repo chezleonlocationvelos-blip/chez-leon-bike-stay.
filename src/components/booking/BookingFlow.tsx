@@ -350,7 +350,7 @@ export function BookingFlow(p: Props) {
 
           {p.counter && (
             <div className="flex items-center gap-3 rounded-2xl bg-[#f6f1e7] p-3">
-              <img src="/snookie/snookie.png" alt="" width={341} height={440} className="h-16 w-auto flex-none" />
+              <img src="/snookie/snookie.png" alt="" width={680} height={880} className="h-16 w-auto flex-none" />
               <p className="text-sm text-charcoal">
                 Chez Léon, c'est une boutique de famille : un petit-fils et ses grands-parents vous accueillent, et vous glissent leur balade préférée du moment.
               </p>

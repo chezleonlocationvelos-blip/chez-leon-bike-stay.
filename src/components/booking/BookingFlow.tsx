@@ -139,7 +139,7 @@ export function BookingFlow(p: Props) {
     ? `${day(date)} · ${slotObj ? `${hh(slotObj.start)} – ${hh(slotObj.end)}` : ""}`
     : start === end ? `${day(start)} · la journée` : `${day(start)} → ${day(end)} · ${nbDays} jours`;
   const periodError = avail && "error" in avail ? (avail.error === "too_long" ? "30 jours maximum : choisissez une période plus courte." : "Ce créneau est déjà passé : choisissez une autre date.") : null;
-  const minPrice = Math.min(...p.types.map((t) => t.price_from_three_days_cents));
+  const minPrice = p.types.length ? Math.min(...p.types.map((t) => t.price_from_three_days_cents)) : null;
 
   const tab = (value: Mode, label: string, hint: string) => (
     <label className={`flex cursor-pointer flex-col rounded-2xl border px-4 py-3 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-sage ${mode === value ? "border-forest bg-forest text-white" : "border-line bg-white text-forest hover:border-forest/50"}`}>
@@ -300,7 +300,7 @@ export function BookingFlow(p: Props) {
       <aside className="lg:sticky lg:top-24">
         <div className="flex flex-col gap-4 rounded-3xl border border-line bg-white p-6 shadow-[0_6px_24px_rgba(47,61,25,0.10)]">
           <div className="flex items-baseline justify-between gap-2">
-            <div className="text-charcoal"><span className="text-2xl font-bold text-forest">{quote ? euros(quote.total_cents) : `dès ${euros(minPrice)}`}</span>{!quote && <span className="text-sm"> / jour</span>}</div>
+            <div className="text-charcoal"><span className="text-2xl font-bold text-forest">{quote ? euros(quote.total_cents) : minPrice !== null ? `dès ${euros(minPrice)}` : "Votre balade"}</span>{!quote && minPrice !== null && <span className="text-sm"> / jour</span>}</div>
             {p.rating && (
               <a href={p.rating.url} target="_blank" rel="noopener noreferrer" className="text-sm text-charcoal hover:underline">
                 <span aria-hidden="true" className="text-sage">★</span> <strong>{p.rating.score}</strong> · {p.rating.count} avis

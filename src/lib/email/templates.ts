@@ -33,26 +33,30 @@ const button = (href: string, label: string) =>
 
 export function confirmationEmail(d: ConfirmationData) {
   const rows = d.lines.map((l) => `<tr><td>${l.qty} × ${esc(l.label)}</td><td style="text-align:right">${euros(l.totalCents)}</td></tr>`).join("");
-  const html = wrap(`Réservation ${d.number} confirmée`,
-    `<p>Bonjour ${esc(d.firstName)}, bienvenue chez Léon ! Votre paiement est bien reçu ${d.counter ? "et vos vélos vous attendent à la boutique." : `et votre séjour à <strong>${esc(d.accommodation)}</strong> se prépare.`}</p>
+  const html = wrap(d.counter ? "C'est noté, la balade se prépare !" : `Réservation ${d.number} confirmée`,
+    `<p>${d.counter
+      ? `Bonjour ${esc(d.firstName)}, merci ! Votre paiement est bien reçu : vos vélos sont mis de côté et vous attendent à la boutique. Pensez à la gourde et à la crème solaire, on s'occupe du reste.`
+      : `Bonjour ${esc(d.firstName)}, bienvenue chez Léon ! Votre paiement est bien reçu et votre séjour à <strong>${esc(d.accommodation)}</strong> se prépare.`}</p>
      ${d.tip ? `<p style="background:#F4EBDB;border-radius:3px;padding:12px 16px;margin:16px 0"><strong>Le conseil de Léon</strong><br>${esc(d.tip)}</p>` : ""}
      <p><strong>${esc(d.accommodation)}</strong><br>Du ${esc(d.startLabel)}<br>Au ${esc(d.endLabel)}</p>
      <table style="width:100%;border-collapse:collapse">${rows}<tr><td><strong>Total payé</strong></td><td style="text-align:right"><strong>${euros(d.totalCents)}</strong></td></tr></table>
      ${d.counter ? pickupHtml(d.counter) : ""}
      <p><strong>Caution : ${euros(d.depositCents)}</strong> (empreinte bancaire, rien n'est débité). Vous l'autoriserez depuis votre page de réservation dans les 24 h précédant le retrait${d.counter ? " : le retrait à la boutique sera plus rapide." : " : c'est elle qui débloque votre code d'accès."}</p>
      ${button(d.link, "Ouvrir ma réservation")}`);
-  const text = `Réservation ${d.number} confirmée.\nBienvenue chez Léon, ${d.firstName} !${d.tip ? `\nLe conseil de Léon : ${d.tip}` : ""}\n${d.accommodation}\nDu ${d.startLabel}\nAu ${d.endLabel}\nTotal payé : ${euros(d.totalCents)}\n${d.counter ? `${pickupText(d.counter)}\n` : ""}Caution : ${euros(d.depositCents)} (empreinte bancaire, rien n'est débité), à autoriser dans les 24 h avant le retrait.\nMa réservation : ${d.link}`;
-  return { subject: `Votre réservation ${d.number} est confirmée`, html, text };
+  const text = `${d.counter ? `C'est noté, la balade se prépare ! (réservation ${d.number})\nMerci ${d.firstName}, vos vélos sont mis de côté et vous attendent à la boutique.` : `Réservation ${d.number} confirmée.\nBienvenue chez Léon, ${d.firstName} !`}${d.tip ? `\nLe conseil de Léon : ${d.tip}` : ""}\n${d.accommodation}\nDu ${d.startLabel}\nAu ${d.endLabel}\nTotal payé : ${euros(d.totalCents)}\n${d.counter ? `${pickupText(d.counter)}\n` : ""}Caution : ${euros(d.depositCents)} (empreinte bancaire, rien n'est débité), à autoriser dans les 24 h avant le retrait.\nMa réservation : ${d.link}`;
+  return { subject: d.counter ? `C'est noté : votre balade Chez Léon est réservée (${d.number})` : `Votre réservation ${d.number} est confirmée`, html, text };
 }
 
 export function depositReminderEmail(d: Base & { depositCents: number }) {
-  const html = wrap("Autorisez votre caution pour retirer votre vélo",
-    `<p>Bonjour ${esc(d.firstName)}, votre location ${esc(d.number)} commence bientôt (${esc(d.startLabel)}, ${esc(d.accommodation)}).</p>
+  const html = wrap(d.counter ? "Bientôt la balade !" : "Autorisez votre caution pour retirer votre vélo",
+    `<p>${d.counter
+      ? `Bonjour ${esc(d.firstName)}, on a hâte de vous accueillir (${esc(d.startLabel)}) ! Une idée pour la journée : un pique-nique au bord du Cher, puis les jardins de Villandry à quelques kilomètres par la Loire à Vélo.`
+      : `Bonjour ${esc(d.firstName)}, votre location ${esc(d.number)} commence bientôt (${esc(d.startLabel)}, ${esc(d.accommodation)}).`}</p>
      <p>${d.counter ? "Pour un retrait rapide à la boutique" : "Pour recevoir votre code d'accès"}, autorisez la caution de <strong>${euros(d.depositCents)}</strong> : c'est une empreinte bancaire, rien n'est débité, et elle est libérée à la restitution du matériel en bon état.</p>
      ${d.counter ? pickupHtml(d.counter) : ""}
      ${button(d.link, "Autoriser la caution")}`);
   const text = `Votre location ${d.number} commence bientôt (${d.startLabel}, ${d.accommodation}).\nAutorisez la caution de ${euros(d.depositCents)} (empreinte bancaire, rien n'est débité) ${d.counter ? "pour un retrait rapide à la boutique" : "pour recevoir votre code d'accès"} :\n${d.link}${d.counter ? `\n${pickupText(d.counter)}` : ""}`;
-  return { subject: `Demain : autorisez votre caution (${d.number})`, html, text };
+  return { subject: d.counter ? `Bientôt la balade ! Un dernier détail avant de partir (${d.number})` : `Demain : autorisez votre caution (${d.number})`, html, text };
 }
 
 export type OwnerNewReservationData = Base & {
@@ -76,13 +80,13 @@ export function ownerNewReservationEmail(d: OwnerNewReservationData) {
 export function reviewRequestEmail(d: { firstName: string; accommodation: string; number: string; link: string; googleUrl?: string }) {
   if (d.googleUrl) {
     // Boutique Chez Léon : on invite directement à laisser un avis sur la fiche Google.
-    const html = wrap("Comment s'est passée votre sortie ?",
-      `<p>Bonjour ${esc(d.firstName)}, merci d'avoir roulé avec Chez Léon !</p>
-       <p>Chez Léon est une petite entreprise familiale à Savonnières. Votre avis sur Google aide énormément les prochains voyageurs à nous trouver et à nous faire confiance. Cela prend une minute.</p>
-       ${button(d.googleUrl, "Laisser un avis sur Google")}
+    const html = wrap("Alors, cette balade ?",
+      `<p>Bonjour ${esc(d.firstName)}, merci d'avoir partagé cette journée avec Chez Léon !</p>
+       <p>Un fou rire en tandem, un arrêt pique-nique, une arrivée à Villandry ? Racontez-la en quelques mots sur Google : c'est ce qui aide le plus notre boutique familiale, et les prochains à se lancer. Cela prend une minute.</p>
+       ${button(d.googleUrl, "Raconter ma balade sur Google")}
        <p style="font-size:13px;color:#5D6F3A">Un souci pendant votre location ? Répondez simplement à ce mail ou appelez le 06 44 80 71 89 : on veut le savoir.</p>`);
-    const text = `Bonjour ${d.firstName}, merci d'avoir roulé avec Chez Léon !\nVotre avis sur Google aide énormément notre petite entreprise familiale (une minute) : ${d.googleUrl}\nUn souci ? Répondez à ce mail ou appelez le 06 44 80 71 89.`;
-    return { subject: `Merci d'avoir roulé avec Chez Léon (${d.number})`, html, text };
+    const text = `Bonjour ${d.firstName}, merci d'avoir partagé cette journée avec Chez Léon !\nRacontez votre balade en quelques mots sur Google, c'est ce qui aide le plus notre boutique familiale (une minute) : ${d.googleUrl}\nUn souci ? Répondez à ce mail ou appelez le 06 44 80 71 89.`;
+    return { subject: `Alors, cette balade ? (${d.number})`, html, text };
   }
   const html = wrap("Comment s'est passée votre sortie ?",
     `<p>Bonjour ${esc(d.firstName)}, merci d'avoir roulé avec Chez Léon depuis ${esc(d.accommodation)} !</p>

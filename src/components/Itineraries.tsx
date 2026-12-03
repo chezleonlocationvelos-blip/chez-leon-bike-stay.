@@ -36,7 +36,7 @@ export function Itineraries({
                   href={mapsUrl(it, origin)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl2 bg-accent px-4 font-button font-bold text-forest"
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl2 bg-accent px-4 font-button font-bold text-charcoal"
                 >
                   Ouvrir dans Google Maps
                 </a>

@@ -6,8 +6,8 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        forest: "#3F4F25",   // vert foncé : titres et textes (lisible sur fond clair)
-        sage: "#809758",     // vert sauge du site : bandeaux, accents
+        forest: "#809758",   // le vert Chez Léon, le même partout (titres, fonds, accents)
+        sage: "#809758",     // identique à forest (ancien nom gardé pour le code existant)
         cream: "#F9F9F9",    // fond du site
         charcoal: "#2F3D19", // texte principal
         accent: "#EAD6B5",   // beige des boutons du site

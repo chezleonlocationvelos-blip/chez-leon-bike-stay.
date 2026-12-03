@@ -84,7 +84,7 @@ export function ReturnCamera({ token, reservationNumber, bikes, initialCount, de
   }
 
   const done = count >= needed;
-  const btn = "inline-flex min-h-12 items-center justify-center rounded-xl2 border border-forest/30 bg-accent px-5 font-button font-bold text-forest disabled:opacity-50";
+  const btn = "inline-flex min-h-12 items-center justify-center rounded-xl2 border border-forest/30 bg-accent px-5 font-button font-bold text-charcoal disabled:opacity-50";
 
   return (
     <div className="flex flex-col gap-3">

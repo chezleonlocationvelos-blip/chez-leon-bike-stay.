@@ -21,7 +21,7 @@ export default function Home() {
     <>
       <SiteHeader />
       <section
-        className="bg-gradient-to-b from-[#6c7f45] to-sage bg-cover bg-center"
+        className="bg-sage bg-cover bg-center"
         style={{ backgroundImage: `linear-gradient(180deg, rgba(47,61,25,0.2) 0%, rgba(47,61,25,0.78) 100%), url(${PHOTOS.veloColza})` }}
       >
         <div className="mx-auto flex max-w-5xl flex-col px-6 pb-8 pt-40 md:pb-14 md:pt-64">
@@ -68,7 +68,7 @@ export default function Home() {
 
         <Reviews />
 
-        <section id="hebergeurs" className="scroll-mt-24 rounded-xl2 bg-accent p-5 text-forest">
+        <section id="hebergeurs" className="scroll-mt-24 rounded-xl2 bg-accent p-5 text-charcoal">
           <h2 className="font-display text-4xl font-bold">Vous accueillez des voyageurs ?</h2>
           <p className="mt-2 text-sm">
             Campings, gîtes, hôtels, chambres d'hôtes : proposez des vélos à vos clients sans rien gérer, ni réservation, ni encaissement.
@@ -81,7 +81,7 @@ export default function Home() {
         </section>
 
         <section className="flex flex-col gap-3">
-          <a href="https://chezleonlocation.com" className="inline-flex min-h-12 items-center justify-center rounded-xl2 border border-forest/30 bg-accent px-6 font-button font-bold text-forest hover:bg-[#dfc89f]">
+          <a href="https://chezleonlocation.com" className="inline-flex min-h-12 items-center justify-center rounded-xl2 border border-forest/30 bg-accent px-6 font-button font-bold text-charcoal hover:bg-[#dfc89f]">
             Découvrir Chez Léon
           </a>
         </section>

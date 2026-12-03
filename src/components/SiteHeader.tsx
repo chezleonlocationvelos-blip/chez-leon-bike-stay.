@@ -41,7 +41,7 @@ export function SiteHeader({ variant = "stay" }: { variant?: "stay" | "shop" }) 
 
         <nav aria-label="Menu principal" className="hidden items-center gap-1 md:flex">
           {LINKS.map((l) => <a key={l.href} href={l.href} className={link}>{l.label}</a>)}
-          <a href={booking} className="ml-2 inline-flex min-h-11 items-center rounded-xl2 border border-forest/30 bg-accent px-5 font-button font-bold text-forest hover:bg-[#dfc89f]">
+          <a href={booking} className="ml-2 inline-flex min-h-11 items-center rounded-xl2 border border-forest/30 bg-accent px-5 font-button font-bold text-charcoal hover:bg-[#dfc89f]">
             Réserver
           </a>
         </nav>
@@ -63,7 +63,7 @@ export function SiteHeader({ variant = "stay" }: { variant?: "stay" | "shop" }) 
               <li key={l.href}><a href={l.href} onClick={() => setOpen(false)} className="block py-3 font-button text-lg text-forest">{l.label}</a></li>
             ))}
             <li className="pt-2">
-              <a href={booking} onClick={() => setOpen(false)} className="flex min-h-12 items-center justify-center rounded-xl2 border border-forest/30 bg-accent font-button font-bold text-forest">
+              <a href={booking} onClick={() => setOpen(false)} className="flex min-h-12 items-center justify-center rounded-xl2 border border-forest/30 bg-accent font-button font-bold text-charcoal">
                 Réserver un vélo
               </a>
             </li>

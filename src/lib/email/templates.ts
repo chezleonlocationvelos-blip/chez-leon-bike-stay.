@@ -24,8 +24,8 @@ const wrap = (title: string, body: string) =>
 <img src="${BASE_URL}/logo.png" alt="Chez Léon" width="64" height="64" style="display:block;border:0;width:64px;height:64px">
 </div>
 <div style="background:#ffffff;border:1px solid #D5DCC8;border-top:0;border-radius:0 0 3px 3px;padding:24px;line-height:1.5;font-size:15px">
-<h1 style="margin:0 0 16px;color:#3F4F25;font-size:24px;line-height:1.25;font-family:'Amatic SC','Trebuchet MS',Arial,sans-serif">${esc(title)}</h1>${body}
-<p style="font-size:12px;color:#5D6F3A;margin:24px 0 0;border-top:1px solid #D5DCC8;padding-top:12px">Chez Léon, location de vélos en Touraine<br>reservationschezleon@gmail.com · 06 44 80 71 89</p>
+<h1 style="margin:0 0 16px;color:#809758;font-size:24px;line-height:1.25;font-family:'Amatic SC','Trebuchet MS',Arial,sans-serif">${esc(title)}</h1>${body}
+<p style="font-size:12px;color:#809758;margin:24px 0 0;border-top:1px solid #D5DCC8;padding-top:12px">Chez Léon, location de vélos en Touraine<br>reservationschezleon@gmail.com · 06 44 80 71 89</p>
 </div></div></body></html>`;
 
 const button = (href: string, label: string) =>
@@ -84,7 +84,7 @@ export function reviewRequestEmail(d: { firstName: string; accommodation: string
       `<p>Bonjour ${esc(d.firstName)}, merci d'avoir partagé cette journée avec Chez Léon !</p>
        <p>Un fou rire en tandem, un arrêt pique-nique, une arrivée à Villandry ? Racontez-la en quelques mots sur Google : c'est ce qui aide le plus notre boutique familiale, et les prochains à se lancer. Cela prend une minute.</p>
        ${button(d.googleUrl, "Raconter ma balade sur Google")}
-       <p style="font-size:13px;color:#5D6F3A">Un souci pendant votre location ? Répondez simplement à ce mail ou appelez le 06 44 80 71 89 : on veut le savoir.</p>`);
+       <p style="font-size:13px;color:#809758">Un souci pendant votre location ? Répondez simplement à ce mail ou appelez le 06 44 80 71 89 : on veut le savoir.</p>`);
     const text = `Bonjour ${d.firstName}, merci d'avoir partagé cette journée avec Chez Léon !\nRacontez votre balade en quelques mots sur Google, c'est ce qui aide le plus notre boutique familiale (une minute) : ${d.googleUrl}\nUn souci ? Répondez à ce mail ou appelez le 06 44 80 71 89.`;
     return { subject: `Alors, cette balade ? (${d.number})`, html, text };
   }
@@ -92,7 +92,7 @@ export function reviewRequestEmail(d: { firstName: string; accommodation: string
     `<p>Bonjour ${esc(d.firstName)}, merci d'avoir roulé avec Chez Léon depuis ${esc(d.accommodation)} !</p>
      <p>Votre avis nous aide à nous améliorer et guide les prochains voyageurs. Une note et, si vous le souhaitez, quelques mots : cela prend une minute.</p>
      ${button(d.link, "Donner mon avis")}
-     <p style="font-size:13px;color:#5D6F3A">Tous les avis sont publiés, bons ou moins bons, sauf s'ils sont hors sujet ou injurieux.</p>`);
+     <p style="font-size:13px;color:#809758">Tous les avis sont publiés, bons ou moins bons, sauf s'ils sont hors sujet ou injurieux.</p>`);
   const text = `Bonjour ${d.firstName}, merci d'avoir roulé avec Chez Léon depuis ${d.accommodation} !\nDonnez votre avis (une minute) : ${d.link}`;
   return { subject: `Votre avis sur votre sortie à vélo (${d.number})`, html, text };
 }

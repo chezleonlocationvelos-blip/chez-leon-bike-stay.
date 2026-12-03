@@ -33,7 +33,7 @@ export function PartnersMap({ points }: { points: MapPoint[] }) {
         const link = document.createElement("a");
         link.href = `/h/${p.slug}`;
         link.textContent = "Réserver un vélo";
-        link.style.cssText = "display:block;margin-top:4px;color:#3F4F25;text-decoration:underline";
+        link.style.cssText = "display:block;margin-top:4px;color:#809758;text-decoration:underline";
         popup.append(title, document.createElement("br"), document.createTextNode(p.city ?? ""), link);
         L.marker([p.lat, p.lng], { icon, title: p.name, alt: p.name }).addTo(map).bindPopup(popup);
         bounds.push([p.lat, p.lng]);

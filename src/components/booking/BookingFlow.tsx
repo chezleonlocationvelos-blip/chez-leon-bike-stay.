@@ -337,7 +337,7 @@ export function BookingFlow(p: Props) {
           )}
 
           <button type="submit" disabled={bikesCount === 0 || !!periodError}
-            className="hidden min-h-12 w-full items-center justify-center rounded-full bg-accent px-6 font-button text-base font-bold text-forest transition hover:bg-[#dfc89f] active:scale-[0.98] disabled:opacity-50 lg:inline-flex">
+            className="hidden min-h-12 w-full items-center justify-center rounded-full bg-accent px-6 font-button text-base font-bold text-charcoal transition hover:bg-[#dfc89f] active:scale-[0.98] disabled:opacity-50 lg:inline-flex">
             {p.counter ? "Réserver notre balade" : "Continuer"}
           </button>
           <p className="hidden text-center text-xs text-charcoal/70 lg:block">Vous vérifiez le récapitulatif avant de payer.</p>
@@ -367,7 +367,7 @@ export function BookingFlow(p: Props) {
             <div className="truncate text-xs text-charcoal/70">{periodLabel}</div>
           </div>
           <button type="submit" disabled={bikesCount === 0 || !!periodError}
-            className="min-h-12 flex-none rounded-full bg-accent px-6 font-button font-bold text-forest transition active:scale-[0.98] disabled:opacity-50">
+            className="min-h-12 flex-none rounded-full bg-accent px-6 font-button font-bold text-charcoal transition active:scale-[0.98] disabled:opacity-50">
             {p.counter ? "Réserver" : "Continuer"}
           </button>
         </div>

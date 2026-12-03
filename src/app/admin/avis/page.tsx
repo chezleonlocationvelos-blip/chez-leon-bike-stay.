@@ -27,7 +27,7 @@ export default async function AdminReviews() {
           <li key={r.id} className="flex flex-col gap-2 rounded-xl2 border border-line bg-white p-4">
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
               <span><strong>{"★".repeat(r.rating)}{"☆".repeat(5 - r.rating)}</strong> · {r.display_name} · {r.accommodations.name} · {r.reservations.number}</span>
-              <span className="rounded-xl2 bg-accent px-2 py-1 text-forest">{LABEL[r.status] ?? r.status}</span>
+              <span className="rounded-xl2 bg-accent px-2 py-1 text-charcoal">{LABEL[r.status] ?? r.status}</span>
             </div>
             {r.comment && <p>{r.comment}</p>}
             <div className="flex gap-2">

@@ -72,7 +72,7 @@ export default async function AccommodationPage({
     <>
     <SiteHeader variant={counter ? "shop" : "stay"} />
     <section
-      className="bg-gradient-to-b from-[#6c7f45] to-sage bg-cover bg-center"
+      className="bg-sage bg-cover bg-center"
       style={photo ? { backgroundImage: `linear-gradient(180deg, rgba(47,61,25,0.10) 0%, rgba(47,61,25,0.72) 100%), url(${photo})` } : undefined}
     >
       <div className={`mx-auto flex max-w-6xl flex-col justify-end px-6 pb-8 md:pb-12 ${photo ? "pt-28 md:pt-48" : "pt-14 md:pt-24"}`}>

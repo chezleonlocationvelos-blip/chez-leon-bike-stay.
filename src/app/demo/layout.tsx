@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Démonstration – Chez Léon Bike &
 export default function DemoLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <div role="status" className="bg-accent px-4 py-2 text-center text-sm font-medium text-forest">
+      <div role="status" className="bg-accent px-4 py-2 text-center text-sm font-medium text-charcoal">
         Mode démonstration : données fictives, rien n'est enregistré.
       </div>
       <div className="mx-auto flex max-w-5xl items-center justify-between">

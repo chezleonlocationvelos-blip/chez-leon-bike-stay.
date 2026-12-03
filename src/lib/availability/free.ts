@@ -1,5 +1,6 @@
 import "server-only";
 import { createSupabaseServiceClient } from "@/lib/supabase/admin";
+import { sharedFree } from "@/lib/reservations/shared-stock";
 
 /** Réservations qui occupent encore leur matériel. */
 const HOLDING = ["pending_payment", "pending_deposit", "confirmed", "access_preparing", "ready", "in_progress", "return_declared"];
@@ -36,21 +37,25 @@ export async function freeStock(accommodationId: string, start: Date, end: Date)
   }
 
   const rows = (stock ?? []) as unknown as { stock: number; accessory_id: string; accessories: { code: string } | null }[];
-  const accessories: Record<string, number> = {};
-  if (rows.length) {
+  const known = rows.filter((r) => r.accessories);
+  let accessories: Record<string, number> = {};
+  if (known.length) {
     const { data: used } = await db.from("reservation_accessories")
       .select("accessory_id, quantity, reservations!inner(accommodation_id, status, start_at, end_at)")
-      .in("accessory_id", rows.map((r) => r.accessory_id))
+      .in("accessory_id", known.map((r) => r.accessory_id))
       .eq("reservations.accommodation_id", accommodationId)
       .in("reservations.status", HOLDING)
       .lt("reservations.start_at", end.toISOString())
       .gt("reservations.end_at", start.toISOString());
-    for (const r of rows) {
-      if (!r.accessories) continue;
-      const u = ((used ?? []) as { accessory_id: string; quantity: number }[])
-        .filter((x) => x.accessory_id === r.accessory_id).reduce((n, x) => n + x.quantity, 0);
-      accessories[r.accessories.code] = Math.max(0, r.stock - u);
+    const codeOf = new Map(known.map((r) => [r.accessory_id, r.accessories!.code]));
+    const taken: Record<string, number> = {};
+    for (const u of (used ?? []) as { accessory_id: string; quantity: number }[]) {
+      const c = codeOf.get(u.accessory_id);
+      if (c) taken[c] = (taken[c] ?? 0) + u.quantity;
     }
+    const baseStock = Object.fromEntries(known.map((r) => [r.accessories!.code, r.stock]));
+    // Une paire de sacoches puise dans le stock des sacoches : même calcul que la réservation.
+    accessories = sharedFree(known.map((r) => r.accessories!.code), baseStock, taken);
   }
   return { bikes: free, accessories };
 }

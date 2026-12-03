@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { computeQuote, type BikeTypePricing } from "@/lib/pricing";
 import { accessoryField, qtyField } from "@/lib/reservations/fields";
+import { sharedFree, stockBase } from "@/lib/reservations/shared-stock";
 import { ACCESSORY_MOMENTS, BIKE_MOMENTS, SIZE_GUIDE } from "@/lib/booking/experience";
 
 type Slot = { id: string; start: string; end: string };
@@ -93,6 +94,14 @@ export function BookingFlow(p: Props) {
   const loaded = !!avail && !("error" in avail);
   const freeBike = (code: string, size: string | null) => (loaded ? (avail as { bikes: Record<string, number> }).bikes[keyOf(code, size)] ?? 0 : undefined);
   const freeAcc = (code: string) => (loaded ? (avail as { accessories: Record<string, number> }).accessories[code] ?? 0 : undefined);
+  /** Maximum choisissable : une paire de sacoches et une sacoche seule partagent le même stock. */
+  const accMax = (code: string, stock: number) => {
+    const base = stockBase(code);
+    const baseAcc = p.accessories.find((x) => x.code === base);
+    if (!baseAcc || base === code && !p.accessories.some((x) => x.code !== code && stockBase(x.code) === base)) return freeAcc(code) ?? stock;
+    const others = Object.fromEntries(p.accessories.filter((x) => x.code !== code && stockBase(x.code) === base).map((x) => [x.code, acc[x.code] ?? 0]));
+    return sharedFree([code], { [base]: freeAcc(base) ?? baseAcc.stock }, others)[code];
+  };
 
   // Si le stock baisse (autres dates), on ramène les quantités au possible.
   useEffect(() => {
@@ -260,7 +269,7 @@ export function BookingFlow(p: Props) {
             <div className="flex flex-col divide-y divide-line rounded-3xl border border-line bg-white px-5">
               {p.accessories.map((a) => {
                 const free = freeAcc(a.code);
-                const max = Math.min(MAX, free ?? a.stock);
+                const max = Math.min(MAX, accMax(a.code, a.stock));
                 return (
                   <div key={a.id} className="flex items-center justify-between gap-4 py-4">
                     <div className="min-w-0">

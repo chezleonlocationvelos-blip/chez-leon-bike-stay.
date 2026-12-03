@@ -5,6 +5,7 @@ import { resolvePeriod, type PeriodInput } from "@/lib/availability/period";
 import { DEFAULT_DAY, DEFAULT_SLOTS } from "@/lib/availability/slots";
 import { generateAccessToken } from "./token";
 import { encrypt, hasAppSecret } from "@/lib/crypto";
+import { stockBase, stockUnits } from "./shared-stock";
 import { loadCatalog } from "./catalog";
 
 /** Réservations qui occupent encore leur matériel (pour le stock d'accessoires). */
@@ -57,7 +58,7 @@ export async function createReservation(a: Args): Promise<CreateResult> {
     bikeLines.push({ type: t, size: l.size, quantity: l.quantity });
   }
 
-  const accLines = [];
+  const accLines: { accessory: (typeof catalog.accessories)[number]; quantity: number }[] = [];
   for (const [code, quantity] of Object.entries(a.accessories)) {
     if (quantity <= 0) continue;
     const acc2 = catalog.accessories.find((x) => x.code === code);
@@ -66,17 +67,27 @@ export async function createReservation(a: Args): Promise<CreateResult> {
   }
   if (accLines.length > 0) {
     // Stock d'accessoires : on retire ce qui est déjà réservé sur une période qui chevauche.
+    // Une paire de sacoches et une sacoche seule puisent dans le même stock (voir shared-stock).
+    const pool = catalog.accessories.filter((x) => accLines.some((l) => stockBase(l.accessory.code) === stockBase(x.code)));
     const { data: busy } = await db.from("reservation_accessories")
       .select("accessory_id, quantity, reservations!inner(accommodation_id, status, start_at, end_at)")
-      .in("accessory_id", accLines.map((l) => l.accessory.id))
+      .in("accessory_id", pool.map((x) => x.id))
       .eq("reservations.accommodation_id", acc.id)
       .in("reservations.status", HOLDING)
       .lt("reservations.start_at", period.end.toISOString())
       .gt("reservations.end_at", period.start.toISOString());
+    const taken: Record<string, number> = {};
+    for (const b of (busy ?? []) as { accessory_id: string; quantity: number }[]) {
+      const c = pool.find((x) => x.id === b.accessory_id)?.code;
+      if (c) taken[c] = (taken[c] ?? 0) + b.quantity;
+    }
+    for (const l of accLines) taken[l.accessory.code] = (taken[l.accessory.code] ?? 0) + l.quantity;
+    const baseStock = Object.fromEntries(pool.map((x) => [x.code, x.stock]));
+    // Tout doit tenir : il ne reste jamais « moins que zéro » unité de base.
     for (const l of accLines) {
-      const used = ((busy ?? []) as { accessory_id: string; quantity: number }[])
-        .filter((b) => b.accessory_id === l.accessory.id).reduce((n, b) => n + b.quantity, 0);
-      if (used + l.quantity > l.accessory.stock) return { ok: false, error: "NO_PANNIERS" };
+      const b = stockBase(l.accessory.code);
+      const units = Object.entries(taken).filter(([c]) => stockBase(c) === b).reduce((n, [c, q]) => n + q * stockUnits(c), 0);
+      if (units > (baseStock[b] ?? 0)) return { ok: false, error: "NO_PANNIERS" };
     }
   }
 

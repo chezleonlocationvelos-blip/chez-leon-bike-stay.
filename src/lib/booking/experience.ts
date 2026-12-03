@@ -11,6 +11,7 @@ export const BIKE_MOMENTS: Record<string, string> = {
 /** Accessoires : à quoi ils servent pendant la balade. */
 export const ACCESSORY_MOMENTS: Record<string, string> = {
   pannier: "Pour emporter le pique-nique et le goûter",
+  pannier_pair: "Une de chaque côté du porte-bagages, pour voyager léger",
   phone_holder: "L'itinéraire sous les yeux, au guidon",
   child_trailer: "Pour que les plus petits soient du voyage",
   baby_seat: "Bébé installé juste derrière vous",

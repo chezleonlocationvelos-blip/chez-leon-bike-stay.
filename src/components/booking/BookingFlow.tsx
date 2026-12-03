@@ -200,7 +200,7 @@ export function BookingFlow(p: Props) {
         <section className="flex flex-col gap-4">
           {step(2, "Qui vient rouler ?", "Un vélo par personne. Casque et antivol offerts avec chaque vélo.")}
           {p.types.length === 0 && (
-            <p className="rounded-2xl bg-white p-4">Aucun vélo n'est encore proposé ici. Appelez-nous au 06 44 80 71 89.</p>
+            <p className="rounded-2xl bg-white p-4">Aucun vélo n'est encore proposé ici. Écrivez-nous à <a className="underline" href="mailto:chezleonlocationvelos@gmail.com">chezleonlocationvelos@gmail.com</a>, on vous répond vite.</p>
           )}
           {p.types.map((t) => {
             const sizes = t.sizes.length ? t.sizes : [null];

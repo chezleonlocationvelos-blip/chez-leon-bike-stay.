@@ -25,7 +25,7 @@ const wrap = (title: string, body: string) =>
 </div>
 <div style="background:#ffffff;border:1px solid #D5DCC8;border-top:0;border-radius:0 0 3px 3px;padding:24px;line-height:1.5;font-size:15px">
 <h1 style="margin:0 0 16px;color:#809758;font-size:24px;line-height:1.25;font-family:'Amatic SC','Trebuchet MS',Arial,sans-serif">${esc(title)}</h1>${body}
-<p style="font-size:12px;color:#809758;margin:24px 0 0;border-top:1px solid #D5DCC8;padding-top:12px">Chez Léon, location de vélos en Touraine<br>reservationschezleon@gmail.com · 06 44 80 71 89</p>
+<p style="font-size:12px;color:#809758;margin:24px 0 0;border-top:1px solid #D5DCC8;padding-top:12px">Chez Léon, location de vélos en Touraine<br>chezleonlocationvelos@gmail.com · 06 44 80 71 89</p>
 </div></div></body></html>`;
 
 const button = (href: string, label: string) =>

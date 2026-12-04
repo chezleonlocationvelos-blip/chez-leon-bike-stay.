@@ -11,7 +11,7 @@ export default function Mentions() {
         SIREN : 939 732 301 – SIRET : 939 732 301 00014.<br />
         Adresse : Chez Léon, 38 rue Principale, 37510 Savonnières.<br />
         Téléphone : 06 44 80 71 89.<br />
-        Email : reservationschezleon@gmail.com.<br />
+        Email : chezleonlocationvelos@gmail.com.<br />
         Activité : location d&apos;articles de loisirs et de sport (code APE 77.21Z).<br />
         TVA non applicable, article 293 B du CGI.<br />
         Directeur de la publication : Antoine Breton.

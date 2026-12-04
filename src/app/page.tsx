@@ -75,7 +75,7 @@ export default function Home() {
             Votre établissement a sa propre page et son QR code.
           </p>
           <p className="mt-3 text-sm">
-            <a className="font-bold underline" href="mailto:reservationschezleon@gmail.com">reservationschezleon@gmail.com</a>
+            <a className="font-bold underline" href="mailto:chezleonlocationvelos@gmail.com">chezleonlocationvelos@gmail.com</a>
             {" · "}<a className="underline" href="tel:+33644807189">06 44 80 71 89</a>
           </p>
         </section>

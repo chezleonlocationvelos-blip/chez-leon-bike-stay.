@@ -7,7 +7,7 @@ export default function Confidentialite() {
     <LegalPage title="Politique de confidentialité">
       <H2>Responsable du traitement</H2>
       <p>
-        Chez Léon, entreprise individuelle d&apos;Antoine Breton, 38 rue Principale, 37510 Savonnières. Contact : reservationschezleon@gmail.com.
+        Chez Léon, entreprise individuelle d&apos;Antoine Breton, 38 rue Principale, 37510 Savonnières. Contact : chezleonlocationvelos@gmail.com.
       </p>
       <H2>Données collectées</H2>
       <p>
@@ -33,7 +33,7 @@ export default function Confidentialite() {
       </p>
       <H2>Vos droits</H2>
       <p>
-        Accès, rectification, effacement, opposition, limitation et portabilité : écrivez à reservationschezleon@gmail.com ; nous répondons sous un mois.
+        Accès, rectification, effacement, opposition, limitation et portabilité : écrivez à chezleonlocationvelos@gmail.com ; nous répondons sous un mois.
         Vous pouvez aussi saisir la CNIL (cnil.fr).
       </p>
     </LegalPage>

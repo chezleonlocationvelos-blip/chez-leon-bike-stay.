@@ -91,7 +91,7 @@ export default function Conditions() {
 
       <H2>10. Droit applicable et litiges</H2>
       <p>
-        Droit français. En cas de litige, le locataire contacte d&apos;abord Chez Léon par écrit à reservationschezleon@gmail.com. À défaut de solution amiable,
+        Droit français. En cas de litige, le locataire contacte d&apos;abord Chez Léon par écrit à chezleonlocationvelos@gmail.com. À défaut de solution amiable,
         les parties s&apos;engagent d&apos;abord à rechercher une solution amiable, notamment par conciliation, avant toute action en justice. Le locataire consommateur peut
         aussi recourir gratuitement au médiateur de la consommation : [À COMPLÉTER : nom et coordonnées du médiateur].
       </p>

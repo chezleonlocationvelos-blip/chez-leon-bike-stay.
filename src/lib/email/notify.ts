@@ -14,13 +14,13 @@ type Kind = "confirmation" | "deposit_reminder" | "review_request";
 async function load(id: string) {
   const db = createSupabaseServiceClient();
   const { data } = await db.from("reservations")
-    .select(`id, number, start_at, end_at, total_cents, deposit_amount_cents, access_token_enc,
+    .select(`id, number, start_at, end_at, total_cents, deposit_amount_cents, access_token_enc, gift_recipient,
              accommodations(name, slug, mode, address, city, access_hours), customers(first_name, last_name, email, phone),
              reservation_items(quantity, unit_price_cents, frame_size, bike_types(label)),
              reservation_accessories(quantity, unit_price_cents, accessories(label))`)
     .eq("id", id).maybeSingle();
   return data as unknown as {
-    id: string; number: string; start_at: string; end_at: string; total_cents: number; deposit_amount_cents: number; access_token_enc: string | null;
+    id: string; number: string; start_at: string; end_at: string; total_cents: number; deposit_amount_cents: number; access_token_enc: string | null; gift_recipient: string | null;
     accommodations: { name: string; slug: string; mode: string; address: string | null; city: string | null; access_hours: string | null }; customers: { first_name: string; last_name: string | null; email: string; phone: string | null };
     reservation_items: { quantity: number; unit_price_cents: number; frame_size: string | null; bike_types: { label: string } }[];
     reservation_accessories: { quantity: number; unit_price_cents: number; accessories: { label: string } }[];
@@ -51,7 +51,7 @@ export async function notify(reservationId: string, kind: Kind): Promise<"sent" 
       ? reviewRequestEmail({ firstName: base.firstName, accommodation: base.accommodation, number: base.number, link: base.link.replace("/r/", "/avis/"), googleUrl: r.accommodations.mode === "counter" ? GOOGLE_WRITE_REVIEW_URL : undefined })
       : kind === "confirmation"
       ? confirmationEmail({
-          ...base, tip: localTip(r.accommodations.slug), totalCents: r.total_cents, depositCents: r.deposit_amount_cents,
+          ...base, gift: r.gift_recipient ? { recipient: r.gift_recipient, link: `${base.link}/carte` } : undefined, tip: localTip(r.accommodations.slug), totalCents: r.total_cents, depositCents: r.deposit_amount_cents,
           lines: [
             ...r.reservation_items.map((i) => ({ label: bikeLineLabel(i.bike_types.label, i.frame_size), qty: i.quantity, totalCents: i.quantity * i.unit_price_cents })),
             ...r.reservation_accessories.map((i) => ({ label: i.accessories.label, qty: i.quantity, totalCents: i.quantity * i.unit_price_cents })),

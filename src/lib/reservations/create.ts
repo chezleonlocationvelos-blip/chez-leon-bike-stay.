@@ -9,13 +9,16 @@ import { stockBase, stockUnits } from "./shared-stock";
 import { loadCatalog } from "./catalog";
 import { findPromo } from "@/lib/promo/server";
 import { promoDiscountCents } from "@/lib/promo";
+import { findGiftCard } from "@/lib/gift/server";
+import { giftUseCents } from "@/lib/gift";
+import { notify } from "@/lib/email/notify";
 
 /** Réservations qui occupent encore leur matériel (pour le stock d'accessoires). */
 const HOLDING = ["pending_payment", "pending_deposit", "confirmed", "access_preparing", "ready", "in_progress", "return_declared"];
 
 export type CreateResult =
   | { ok: true; token: string }
-  | { ok: false; error: "NOT_FOUND" | "PAST" | "TOO_LONG" | "EMPTY" | "NO_BIKES" | "NO_PANNIERS" | "CONFLICT" | "RATE_LIMIT" | "PROMO" | "SERVER" };
+  | { ok: false; error: "NOT_FOUND" | "PAST" | "TOO_LONG" | "EMPTY" | "NO_BIKES" | "NO_PANNIERS" | "CONFLICT" | "RATE_LIMIT" | "PROMO" | "GIFT_CARD" | "SERVER" };
 
 type Args = {
   slug: string;
@@ -27,6 +30,10 @@ type Args = {
   customer: { first_name: string; last_name: string; email: string; phone: string };
   /** Code promo saisi (facultatif) : revérifié ici, jamais cru sur parole. */
   promoCode?: string;
+  /** Carte cadeau Chez Léon à utiliser (facultatif). */
+  giftCode?: string;
+  /** Balade offerte : prénom de la personne qui la reçoit (une carte à imprimer est envoyée). */
+  giftRecipient?: string;
 };
 
 export async function createReservation(a: Args): Promise<CreateResult> {
@@ -109,6 +116,15 @@ export async function createReservation(a: Args): Promise<CreateResult> {
   }
   const discount = promo ? promoDiscountCents(quote.total_cents, promo.percent_off) : 0;
 
+  // Carte cadeau : couvre tout ou partie du reste à payer (le solde est débité au paiement).
+  let gift = null;
+  if (a.giftCode) {
+    gift = await findGiftCard(a.giftCode);
+    if (!gift) return { ok: false, error: "GIFT_CARD" };
+  }
+  const giftCents = gift ? giftUseCents(gift.balance_cents, quote.total_cents - discount) : 0;
+  const toPay = quote.total_cents - discount - giftCents;
+
   const items = bikeLines.map((l) => ({
     bike_type_id: l.type.id,
     frame_size: l.size,
@@ -138,7 +154,7 @@ export async function createReservation(a: Args): Promise<CreateResult> {
     p_items: items,
     p_accessories: accessories,
     p_customer: a.customer,
-    p_total_cents: quote.total_cents - discount,
+    p_total_cents: toPay,
     p_deposit_cents: quote.deposit_cents,
     p_token_hash: hash,
     p_hold_minutes: holdMinutes,
@@ -150,13 +166,24 @@ export async function createReservation(a: Args): Promise<CreateResult> {
     if (error.code === "23P01") return { ok: false, error: "CONFLICT" }; // course concurrente : le client peut réessayer
     return { ok: false, error: "SERVER" };
   }
-  if (promo && typeof reservationId === "string") {
-    const { error: e2 } = await db.from("reservations").update({ discount_cents: discount, promo_code: promo.code }).eq("id", reservationId);
+  const extra = {
+    ...(promo ? { discount_cents: discount, promo_code: promo.code } : {}),
+    ...(gift ? { gift_card_id: gift.id, gift_card_cents: giftCents } : {}),
+    ...(a.giftRecipient ? { gift_recipient: a.giftRecipient } : {}),
+  };
+  if (Object.keys(extra).length > 0 && typeof reservationId === "string") {
+    const { error: e2 } = await db.from("reservations").update(extra).eq("id", reservationId);
     if (e2) return { ok: false, error: "SERVER" }; // le brouillon expirera tout seul
   }
   // Copie chiffrée du lien pour les emails de confirmation et de rappel (le navigateur ne la voit jamais).
   if (hasAppSecret() && typeof reservationId === "string") {
     await db.from("reservations").update({ access_token_enc: encrypt(token) }).eq("id", reservationId);
+  }
+  // Tout est réglé par la carte cadeau : rien à payer en ligne, la réservation est confirmée tout de suite.
+  if (toPay === 0 && typeof reservationId === "string") {
+    const { error: e3 } = await db.rpc("confirm_without_payment", { p_reservation: reservationId });
+    if (e3) return { ok: false, error: e3.message.includes("GIFT_INSUFFICIENT") ? "GIFT_CARD" : "SERVER" };
+    try { await notify(reservationId, "confirmation"); } catch (e) { console.error("email confirmation", e instanceof Error ? e.message : e); }
   }
   return { ok: true, token };
 }

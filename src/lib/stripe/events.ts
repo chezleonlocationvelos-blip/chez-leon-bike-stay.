@@ -5,12 +5,19 @@ export type PaymentAction =
   | { kind: "rental"; reservationId: string; paymentIntentId: string; amountCents: number; customerId: string | null }
   | { kind: "deposit"; reservationId: string; paymentIntentId: string; amountCents: number; customerId: null };
 
+export type GiftCardAction = { kind: "gift_card"; giftCardId: string; amountCents: number; paymentIntentId: string | null };
+
 export type AccountAction = { kind: "account"; accountId: string; payoutsEnabled: boolean; detailsSubmitted: boolean };
 
-export function extractAction(event: Stripe.Event): PaymentAction | AccountAction | null {
+export function extractAction(event: Stripe.Event): PaymentAction | AccountAction | GiftCardAction | null {
   switch (event.type) {
     case "checkout.session.completed": {
       const s = event.data.object as Stripe.Checkout.Session;
+      if (s.metadata?.kind === "gift_card") {
+        if (s.payment_status !== "paid" || !s.metadata.gift_card_id || typeof s.amount_total !== "number") return null;
+        const gpi = typeof s.payment_intent === "string" ? s.payment_intent : s.payment_intent?.id ?? null;
+        return { kind: "gift_card", giftCardId: s.metadata.gift_card_id, amountCents: s.amount_total, paymentIntentId: gpi };
+      }
       // La location est prélevée tout de suite : on n'agit que si Stripe confirme « paid ».
       if (s.metadata?.kind !== "rental" || s.payment_status !== "paid") return null;
       const pi = typeof s.payment_intent === "string" ? s.payment_intent : s.payment_intent?.id;

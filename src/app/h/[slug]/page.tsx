@@ -26,6 +26,8 @@ const errors: Record<string, string> = {
   rate_limit: "Trop de réservations en cours. Réessayez dans quelques minutes.",
   conflict: "Un autre client vient de réserver ces vélos. Réessayez.",
   promo: "Ce code promo n'est pas valable (ou plus valable). Retirez-le pour réserver au prix normal.",
+  gift_card: "Cette carte cadeau n'est pas valable, est épuisée ou a expiré. Vérifiez le code, ou retirez-le.",
+  gift_recipient: "Indiquez le prénom de la personne à qui vous offrez la balade.",
   not_found: "Hébergement introuvable.",
   server: "Une erreur est survenue. Réessayez dans un instant.",
 };
@@ -103,6 +105,7 @@ export default async function AccommodationPage({
         slots={slots}
         initial={initial}
         promoCode={sp.code}
+        giftCode={sp.carte}
         types={catalog.types}
         accessories={catalog.accessories}
         rating={counter ? { ...GOOGLE_RATING, url: GOOGLE_REVIEWS_URL } : undefined}

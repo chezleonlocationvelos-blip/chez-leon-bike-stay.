@@ -4,6 +4,7 @@ import { computeQuote, type BikeTypePricing } from "@/lib/pricing";
 import { accessoryField, qtyField } from "@/lib/reservations/fields";
 import { sharedFree, stockBase } from "@/lib/reservations/shared-stock";
 import { normalizePromoCode, promoDiscountCents } from "@/lib/promo";
+import { giftUseCents, normalizeGiftCode } from "@/lib/gift";
 import { ACCESSORY_MOMENTS, BIKE_MOMENTS, SIZE_GUIDE } from "@/lib/booking/experience";
 
 type Slot = { id: string; start: string; end: string };
@@ -25,6 +26,8 @@ type Props = {
   pickup?: { address: string; hours?: string | null };
   /** Code promo déjà rempli (lien ?code=NOEL20). */
   promoCode?: string;
+  /** Code de carte cadeau déjà rempli (lien ?carte=SNOOK-…). */
+  giftCode?: string;
 };
 
 const MAX = 10;
@@ -81,6 +84,27 @@ export function BookingFlow(p: Props) {
   const [promoInput, setPromoInput] = useState(normalizePromoCode(p.promoCode));
   const [promo, setPromo] = useState<{ code: string; percent_off: number } | null>(null);
   const [promoState, setPromoState] = useState<"idle" | "checking" | "ok" | "bad">("idle");
+
+  const [isGift, setIsGift] = useState(false);
+  const [giftInput, setGiftInput] = useState(p.giftCode ?? "");
+  const [giftCard, setGiftCard] = useState<{ code: string; balance_cents: number } | null>(null);
+  const [giftState, setGiftState] = useState<"idle" | "checking" | "ok" | "bad">("idle");
+
+  // Vérification de la carte cadeau (solde affiché ; le serveur revérifie à la réservation).
+  useEffect(() => {
+    const code = normalizeGiftCode(giftInput);
+    if (!giftInput.trim()) { setGiftCard(null); setGiftState("idle"); return; }
+    if (!code) { setGiftCard(null); setGiftState(giftInput.replace(/[^a-z0-9]/gi, "").length >= 13 ? "bad" : "idle"); return; }
+    const ctrl = new AbortController();
+    setGiftState("checking");
+    const t = setTimeout(() => {
+      fetch(`/api/carte-cadeau?${new URLSearchParams({ code })}`, { signal: ctrl.signal })
+        .then((r) => r.json())
+        .then((j) => { if (j.ok) { setGiftCard({ code: j.code, balance_cents: j.balance_cents }); setGiftState("ok"); } else { setGiftCard(null); setGiftState("bad"); } })
+        .catch(() => {});
+    }, 350);
+    return () => { clearTimeout(t); ctrl.abort(); };
+  }, [giftInput]);
 
   // Vérification du code promo (le serveur la refait à la réservation).
   useEffect(() => {
@@ -162,7 +186,8 @@ export function BookingFlow(p: Props) {
   }, [bikeLines, accLines, mode, nbDays, bikesCount]);
 
   const discount = quote && promo ? promoDiscountCents(quote.total_cents, promo.percent_off) : 0;
-  const toPay = quote ? quote.total_cents - discount : 0;
+  const giftCents = quote && giftCard ? giftUseCents(giftCard.balance_cents, quote.total_cents - discount) : 0;
+  const toPay = quote ? quote.total_cents - discount - giftCents : 0;
 
   const lineTotal = (t: BikeType, n: number) =>
     computeQuote({ duration: mode === "half_day" ? { kind: "half_day" } : { kind: "days", days: nbDays }, bikes: [{ pricing: t, quantity: n }] }).bikes_cents;
@@ -322,6 +347,19 @@ export function BookingFlow(p: Props) {
           </div>
           <label className="flex flex-col gap-1 text-sm text-charcoal">E-mail<input type="email" name="email" required autoComplete="email" className={field} /></label>
           <label className="flex flex-col gap-1 text-sm text-charcoal">Téléphone<input type="tel" name="phone" required autoComplete="tel" className={field} /></label>
+          {p.counter && (
+            <div className="flex flex-col gap-3 rounded-2xl bg-[#f6f1e7] p-4">
+              <label className="flex items-start gap-2 text-sm text-charcoal">
+                <input type="checkbox" name="is_gift" checked={isGift} onChange={(e) => setIsGift(e.target.checked)} className="mt-0.5 h-5 w-5 accent-forest" />
+                <span><strong>C&apos;est un cadeau</strong> : vous recevrez une carte cadeau à imprimer avec la date et les vélos.</span>
+              </label>
+              {isGift && (
+                <label className="flex flex-col gap-1 text-sm text-charcoal">Prénom de la personne qui reçoit la balade
+                  <input name="gift_recipient" required maxLength={60} placeholder="ex. Papa et Maman" className={field} />
+                </label>
+              )}
+            </div>
+          )}
           <label className="flex items-start gap-2 text-sm text-charcoal">
             <input type="checkbox" name="accept_terms" required className="mt-0.5 h-5 w-5 accent-forest" />
             <span>J'accepte les <a href="/conditions" target="_blank" className="underline">conditions de location</a> et la <a href="/confidentialite" target="_blank" className="underline">politique de confidentialité</a>.</span>
@@ -363,9 +401,14 @@ export function BookingFlow(p: Props) {
                   <span>Code {promo.code} (−{promo.percent_off} %)</span><span>−{euros(discount)}</span>
                 </li>
               )}
+              {quote && giftCents > 0 && (
+                <li className="flex justify-between gap-3 font-medium text-forest">
+                  <span>Carte cadeau</span><span>−{euros(giftCents)}</span>
+                </li>
+              )}
               {quote && (
                 <li className="mt-2 flex justify-between gap-3 border-t border-line pt-3 text-base font-bold text-forest">
-                  <span>Total</span><span>{euros(toPay)}</span>
+                  <span>{giftCents > 0 || discount > 0 ? "À payer" : "Total"}</span><span>{euros(toPay)}</span>
                 </li>
               )}
               {quote && quote.deposit_cents > 0 && <li className="text-xs text-charcoal/70">+ caution de {euros(quote.deposit_cents)} : simple empreinte bancaire, non débitée</li>}
@@ -385,7 +428,20 @@ export function BookingFlow(p: Props) {
             </p>
           </div>
 
-          <button type="submit" disabled={bikesCount === 0 || !!periodError || promoState === "bad" || promoState === "checking"}
+          <details className="text-sm" open={!!p.giftCode}>
+            <summary className="cursor-pointer text-forest underline decoration-sage underline-offset-4">J&apos;ai une carte cadeau</summary>
+            <div className="mt-2 flex flex-col gap-1">
+              <input aria-label="Code de la carte cadeau" name="gift_code" value={giftInput} onChange={(e) => setGiftInput(e.target.value)}
+                placeholder="SNOOK-XXXX-XXXX" autoComplete="off" spellCheck={false}
+                className="min-h-11 w-full rounded-2xl border border-line bg-white px-4 uppercase text-charcoal placeholder:normal-case focus:border-forest focus:outline-none focus:ring-2 focus:ring-sage/40" />
+              <p aria-live="polite" className="min-h-4 text-xs">
+                {giftState === "ok" && giftCard && <span className="text-forest">Carte valable : {euros(giftCard.balance_cents)} disponibles.{quote && giftCard.balance_cents > quote.total_cents - discount ? " Le reste sera gardé pour une prochaine balade." : ""}</span>}
+                {giftState === "bad" && <span className="text-[#8a5a2b]">Cette carte n&apos;est pas valable, épuisée ou expirée.</span>}
+              </p>
+            </div>
+          </details>
+
+          <button type="submit" disabled={bikesCount === 0 || !!periodError || promoState === "bad" || promoState === "checking" || giftState === "bad" || giftState === "checking"}
             className="hidden min-h-12 w-full items-center justify-center rounded-full bg-accent px-6 font-button text-base font-bold text-charcoal transition hover:bg-[#dfc89f] active:scale-[0.98] disabled:opacity-50 lg:inline-flex">
             {p.counter ? "Réserver notre balade" : "Continuer"}
           </button>
@@ -415,7 +471,7 @@ export function BookingFlow(p: Props) {
             <div className="font-bold text-forest">{quote ? euros(toPay) : bikesCount === 0 ? "Choisissez vos vélos" : "…"}</div>
             <div className="truncate text-xs text-charcoal/70">{periodLabel}</div>
           </div>
-          <button type="submit" disabled={bikesCount === 0 || !!periodError || promoState === "bad" || promoState === "checking"}
+          <button type="submit" disabled={bikesCount === 0 || !!periodError || promoState === "bad" || promoState === "checking" || giftState === "bad" || giftState === "checking"}
             className="min-h-12 flex-none rounded-full bg-accent px-6 font-button font-bold text-charcoal transition active:scale-[0.98] disabled:opacity-50">
             {p.counter ? "Réserver" : "Continuer"}
           </button>

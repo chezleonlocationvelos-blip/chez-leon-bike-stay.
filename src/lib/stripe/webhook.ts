@@ -4,6 +4,7 @@ import { createSupabaseServiceClient } from "@/lib/supabase/admin";
 import { extractAction } from "./events";
 import { getStripe } from "./client";
 import { notify } from "@/lib/email/notify";
+import { markGiftCardPaid } from "@/lib/gift/server";
 
 /** Termine les actions Stripe en attente pour un PaymentIntent (remboursement ou libération d'empreinte). Rejouable. */
 async function finishPending(paymentIntentId: string) {
@@ -37,6 +38,10 @@ export async function handleStripeEvent(event: Stripe.Event): Promise<string> {
     return "applied";
   }
 
+  if (action.kind === "gift_card") {
+    return markGiftCardPaid(action); // rejouable : ne passe « payée » et n'envoie l'e-mail qu'une fois
+  }
+
   const { data, error } = await db.rpc("apply_stripe_payment_event", {
     p_event_id: event.id, p_kind: action.kind, p_reservation: action.reservationId,
     p_pi: action.paymentIntentId, p_amount: action.amountCents, p_customer: action.customerId,
@@ -52,6 +57,9 @@ export async function handleStripeEvent(event: Stripe.Event): Promise<string> {
     });
   }
   if (data === "applied" && action.kind === "rental") {
+    // Carte cadeau utilisée pour une partie du paiement : on la débite maintenant que la location est payée.
+    const { error: gErr } = await db.rpc("consume_gift_card", { p_reservation: action.reservationId });
+    if (gErr) console.error("consume_gift_card", gErr.message);
     try { await notify(action.reservationId, "confirmation"); } catch (e) { console.error("email confirmation", e instanceof Error ? e.message : e); }
   }
   return data as string;

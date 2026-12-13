@@ -12,7 +12,7 @@ const pickupHtml = (c: NonNullable<Base["counter"]>) =>
   `<p style="background:#F4EBDB;border-radius:3px;padding:12px 16px;margin:16px 0"><strong>Retrait et retour à la boutique</strong>${c.address ? `<br>${esc(c.address)}` : ""}${c.hours ? `<br>Horaires : ${esc(c.hours)}` : ""}<br>Présentez simplement votre numéro de réservation.</p>`;
 const pickupText = (c: NonNullable<Base["counter"]>) =>
   `Retrait et retour à la boutique${c.address ? ` : ${c.address}` : ""}${c.hours ? ` (horaires : ${c.hours})` : ""}. Présentez votre numéro de réservation.`;
-export type ConfirmationData = Base & { tip?: string; lines: { label: string; qty: number; totalCents: number }[]; totalCents: number; depositCents: number };
+export type ConfirmationData = Base & { gift?: { recipient: string; link: string }; tip?: string; lines: { label: string; qty: number; totalCents: number }[]; totalCents: number; depositCents: number };
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://bike.chezleonlocation.com";
 
@@ -37,13 +37,14 @@ export function confirmationEmail(d: ConfirmationData) {
     `<p>${d.counter
       ? `Bonjour ${esc(d.firstName)}, merci ! Votre paiement est bien reçu : vos vélos sont mis de côté et vous attendent à la boutique. Pensez à la gourde et à la crème solaire, on s'occupe du reste.`
       : `Bonjour ${esc(d.firstName)}, bienvenue chez Léon ! Votre paiement est bien reçu et votre séjour à <strong>${esc(d.accommodation)}</strong> se prépare.`}</p>
+     ${d.gift ? `<p style="background:#F4EBDB;border-radius:3px;padding:12px 16px;margin:16px 0"><strong>C'est un cadeau !</strong><br>La carte cadeau pour ${esc(d.gift.recipient)} est prête à imprimer, à glisser sous le sapin.</p>${button(d.gift.link, "Imprimer la carte cadeau")}` : ""}
      ${d.tip ? `<p style="background:#F4EBDB;border-radius:3px;padding:12px 16px;margin:16px 0"><strong>Le conseil de Léon</strong><br>${esc(d.tip)}</p>` : ""}
      <p><strong>${esc(d.accommodation)}</strong><br>Du ${esc(d.startLabel)}<br>Au ${esc(d.endLabel)}</p>
      <table style="width:100%;border-collapse:collapse">${rows}<tr><td><strong>Total payé</strong></td><td style="text-align:right"><strong>${euros(d.totalCents)}</strong></td></tr></table>
      ${d.counter ? pickupHtml(d.counter) : ""}
      <p><strong>Caution : ${euros(d.depositCents)}</strong> (empreinte bancaire, rien n'est débité). Vous l'autoriserez depuis votre page de réservation dans les 24 h précédant le retrait${d.counter ? " : le retrait à la boutique sera plus rapide." : " : c'est elle qui débloque votre code d'accès."}</p>
      ${button(d.link, "Ouvrir ma réservation")}`);
-  const text = `${d.counter ? `C'est noté, la balade se prépare ! (réservation ${d.number})\nMerci ${d.firstName}, vos vélos sont mis de côté et vous attendent à la boutique.` : `Réservation ${d.number} confirmée.\nBienvenue chez Léon, ${d.firstName} !`}${d.tip ? `\nLe conseil de Léon : ${d.tip}` : ""}\n${d.accommodation}\nDu ${d.startLabel}\nAu ${d.endLabel}\nTotal payé : ${euros(d.totalCents)}\n${d.counter ? `${pickupText(d.counter)}\n` : ""}Caution : ${euros(d.depositCents)} (empreinte bancaire, rien n'est débité), à autoriser dans les 24 h avant le retrait.\nMa réservation : ${d.link}`;
+  const text = `${d.counter ? `C'est noté, la balade se prépare ! (réservation ${d.number})\nMerci ${d.firstName}, vos vélos sont mis de côté et vous attendent à la boutique.` : `Réservation ${d.number} confirmée.\nBienvenue chez Léon, ${d.firstName} !`}${d.tip ? `\nLe conseil de Léon : ${d.tip}` : ""}\n${d.accommodation}\nDu ${d.startLabel}\nAu ${d.endLabel}\nTotal payé : ${euros(d.totalCents)}\n${d.gift ? `Carte cadeau pour ${d.gift.recipient}, à imprimer : ${d.gift.link}\n` : ""}${d.counter ? `${pickupText(d.counter)}\n` : ""}Caution : ${euros(d.depositCents)} (empreinte bancaire, rien n'est débité), à autoriser dans les 24 h avant le retrait.\nMa réservation : ${d.link}`;
   return { subject: d.counter ? `C'est noté : votre balade Chez Léon est réservée (${d.number})` : `Votre réservation ${d.number} est confirmée`, html, text };
 }
 
@@ -105,4 +106,25 @@ export function ownerReturnEmail(d: { number: string; accommodation: string; cus
      ${button(d.adminLink, "Voir les photos et clôturer")}`);
   const text = `Retour déclaré : ${d.number}\n${d.customerName} (${d.customerPhone}) · ${d.accommodation}\n${d.bikePhotos} photo(s) de vélo + boîte à clés. Attestation cochée le ${d.attestedLabel}.\nContrôler et clôturer : ${d.adminLink}`;
   return { subject: `Retour déclaré ${d.number} : ${d.accommodation}`, html, text };
+}
+
+export type GiftCardEmailData = { buyerFirstName: string; recipient: string; amountCents: number; code: string; expiresLabel: string; link: string };
+
+/** Carte cadeau (montant) : envoyée à l'acheteur, avec le lien de la carte à imprimer. */
+export function giftCardEmail(d: GiftCardEmailData) {
+  const html = wrap("Votre carte cadeau est prête !",
+    `<p>Bonjour ${esc(d.buyerFirstName)}, merci ! Snookie a (presque) fini l'emballage : la carte cadeau pour <strong>${esc(d.recipient)}</strong> vous attend.</p>
+     <p style="background:#F4EBDB;border-radius:3px;padding:16px;margin:16px 0;text-align:center"><span style="font-size:13px;text-transform:uppercase;letter-spacing:1px">Carte cadeau de ${euros(d.amountCents)}</span><br><strong style="font-size:24px;letter-spacing:2px">${esc(d.code)}</strong><br><span style="font-size:13px">Valable jusqu'au ${esc(d.expiresLabel)}</span></p>
+     <p>Imprimez-la et glissez-la sous le sapin. ${esc(d.recipient)} n'aura qu'à réserver ses vélos sur notre site et saisir ce code au moment de réserver. Si la balade coûte moins cher, le reste est gardé pour la prochaine fois.</p>
+     ${button(d.link, "Voir et imprimer la carte")}`);
+  const text = `Votre carte cadeau est prête !\nBonjour ${d.buyerFirstName}, la carte cadeau de ${euros(d.amountCents)} pour ${d.recipient} vous attend.\nCode : ${d.code} (valable jusqu'au ${d.expiresLabel})\nÀ imprimer ici : ${d.link}\nIl suffit de saisir ce code au moment de réserver. Si la balade coûte moins cher, le reste est gardé.`;
+  return { subject: `Votre carte cadeau Chez Léon pour ${d.recipient}`, html, text };
+}
+
+export function ownerGiftCardEmail(d: GiftCardEmailData & { buyerName: string; buyerEmail: string; priceCents: number; promo: string | null }) {
+  const html = wrap(`Carte cadeau vendue : ${euros(d.amountCents)}`,
+    `<p><strong>${esc(d.buyerName)}</strong> (${esc(d.buyerEmail)}) offre ${euros(d.amountCents)} à ${esc(d.recipient)}.</p>
+     <p>Payé : ${euros(d.priceCents)}${d.promo ? ` (code ${esc(d.promo)})` : ""}<br>Code : <strong>${esc(d.code)}</strong><br>Valable jusqu'au ${esc(d.expiresLabel)}</p>`);
+  const text = `Carte cadeau vendue : ${euros(d.amountCents)} pour ${d.recipient}, par ${d.buyerName} (${d.buyerEmail}). Payé ${euros(d.priceCents)}${d.promo ? ` (code ${d.promo})` : ""}. Code ${d.code}, valable jusqu'au ${d.expiresLabel}.`;
+  return { subject: `Carte cadeau vendue : ${euros(d.amountCents)} pour ${d.recipient}`, html, text };
 }

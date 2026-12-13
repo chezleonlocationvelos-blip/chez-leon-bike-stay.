@@ -24,7 +24,7 @@ export default async function ReservationPage({
 
   const { data: r } = await db
     .from("reservations")
-    .select(`id, number, status, start_at, end_at, billed_days, total_cents, discount_cents, promo_code, deposit_amount_cents, deposit_status, is_demo,
+    .select(`id, number, status, start_at, end_at, billed_days, total_cents, discount_cents, promo_code, gift_card_cents, gift_recipient, deposit_amount_cents, deposit_status, is_demo,
              accommodations(name, slug, address, city, mode, latitude, longitude, access_hours, access_instructions),
              reservation_items(quantity, unit_price_cents, frame_size, bike_types(label)),
              reservation_accessories(quantity, unit_price_cents, accessories(label))`)
@@ -75,6 +75,9 @@ export default async function ReservationPage({
           {(r.discount_cents ?? 0) > 0 && (
             <li className="flex justify-between text-forest"><span>Code {r.promo_code}</span><span>−{euros(r.discount_cents)}</span></li>
           )}
+          {(r.gift_card_cents ?? 0) > 0 && (
+            <li className="flex justify-between text-forest"><span>Carte cadeau</span><span>−{euros(r.gift_card_cents)}</span></li>
+          )}
           <li className="flex justify-between border-t border-line pt-2 font-semibold"><span>Total</span><span>{euros(r.total_cents)}</span></li>
           <li className="flex justify-between text-sm"><span>Caution (empreinte bancaire, non débitée)</span><span>{euros(r.deposit_amount_cents)}</span></li>
         </ul>
@@ -98,6 +101,14 @@ export default async function ReservationPage({
           ) : (
             <p className="text-sm">Le paiement en ligne sera disponible prochainement.</p>
           )}
+        </section>
+      )}
+
+      {r.gift_recipient && ["confirmed", "ready", "in_progress"].includes(r.status) && (
+        <section className="flex flex-col gap-2 rounded-xl2 bg-accent/30 p-4">
+          <h2 className="text-lg font-semibold">C&apos;est un cadeau pour {r.gift_recipient}</h2>
+          <p className="text-sm">La carte cadeau à imprimer reprend la date et les vélos. Glissez-la sous le sapin !</p>
+          <a href={`/r/${token}/carte`} className="w-fit rounded-full bg-accent px-5 py-2.5 font-button font-bold text-charcoal">Imprimer la carte cadeau</a>
         </section>
       )}
 

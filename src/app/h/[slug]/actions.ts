@@ -4,6 +4,7 @@ import { createSupabaseServiceClient } from "@/lib/supabase/admin";
 import { createReservation } from "@/lib/reservations/create";
 import { customerSchema, MAX_PANNIERS, MAX_PER_TYPE, parseQuantity, periodSchema } from "@/lib/reservations/schema";
 import { normalizePromoCode } from "@/lib/promo";
+import { normalizeGiftCode } from "@/lib/gift";
 import { accessoryField, loadCatalog, qtyField } from "@/lib/reservations/catalog";
 
 export async function submitReservation(slug: string, formData: FormData) {
@@ -43,8 +44,13 @@ export async function submitReservation(slug: string, formData: FormData) {
     return back("quantity");
   }
 
+  if (raw.is_gift === "on" && !String(raw.gift_recipient ?? "").trim()) return back("gift_recipient");
+  if (String(raw.gift_code ?? "").trim() && !normalizeGiftCode(raw.gift_code)) return back("gift_card");
   const { accept_terms: _accept, ...c } = customer.data;
-  const result = await createReservation({ slug, period: period.data, lines, accessories, customer: c, promoCode: normalizePromoCode(raw.promo_code) || undefined });
+  const result = await createReservation({ slug, period: period.data, lines, accessories, customer: c, promoCode: normalizePromoCode(raw.promo_code) || undefined,
+    giftCode: normalizeGiftCode(raw.gift_code) || undefined,
+    giftRecipient: raw.is_gift === "on" ? String(raw.gift_recipient ?? "").trim().slice(0, 60) || undefined : undefined,
+  });
   if (!result.ok) return back(result.error.toLowerCase());
   redirect(`/r/${result.token}`);
 }

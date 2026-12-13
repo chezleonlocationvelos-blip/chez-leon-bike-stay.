@@ -33,7 +33,7 @@ export default async function ReservationDetail({
   const { msg } = await searchParams;
   const supabase = await createSupabaseServerClient();
   const { data: r } = await supabase.from("reservations")
-    .select(`id, number, status, payment_status, deposit_status, start_at, end_at, total_cents, deposit_amount_cents, is_demo, return_attested_at,
+    .select(`id, number, status, payment_status, deposit_status, start_at, end_at, total_cents, discount_cents, promo_code, deposit_amount_cents, is_demo, return_attested_at,
              accommodations(name, commission_bps, stripe_payouts_enabled),
              customers(first_name, last_name, email, phone),
              reservation_items(quantity, unit_price_cents, frame_size, bike_types(label)),
@@ -78,6 +78,9 @@ export default async function ReservationDetail({
         <ul className="flex flex-col gap-1">
           {items.map((i, k) => <li key={k} className="flex justify-between"><span>{i.quantity} × {bikeLineLabel(i.bike_types.label, i.frame_size)}</span><span>{euros(i.quantity * i.unit_price_cents)}</span></li>)}
           {accs.map((i, k) => <li key={`a${k}`} className="flex justify-between"><span>{i.quantity} × {i.accessories.label}</span><span>{euros(i.quantity * i.unit_price_cents)}</span></li>)}
+          {(r.discount_cents ?? 0) > 0 && (
+            <li className="flex justify-between"><span>Code {r.promo_code}</span><span>−{euros(r.discount_cents)}</span></li>
+          )}
           <li className="flex justify-between border-t border-line pt-2 font-semibold"><span>Total</span><span>{euros(r.total_cents)}</span></li>
           <li className="flex justify-between text-sm"><span>Commission hébergeur ({acc.commission_bps / 100} %)</span><span>{euros(commission)}</span></li>
         </ul>

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { computeQuote, type BikeTypePricing } from "@/lib/pricing";
 import { accessoryField, qtyField } from "@/lib/reservations/fields";
 import { sharedFree, stockBase } from "@/lib/reservations/shared-stock";
+import { normalizePromoCode, promoDiscountCents } from "@/lib/promo";
 import { ACCESSORY_MOMENTS, BIKE_MOMENTS, SIZE_GUIDE } from "@/lib/booking/experience";
 
 type Slot = { id: string; start: string; end: string };
@@ -22,6 +23,8 @@ type Props = {
   accessories: Accessory[];
   rating?: { score: string; count: number; url: string };
   pickup?: { address: string; hours?: string | null };
+  /** Code promo déjà rempli (lien ?code=NOEL20). */
+  promoCode?: string;
 };
 
 const MAX = 10;
@@ -75,6 +78,24 @@ export function BookingFlow(p: Props) {
   const [qty, setQty] = useState<Record<string, number>>({});
   const [acc, setAcc] = useState<Record<string, number>>({});
   const [avail, setAvail] = useState<Avail>(null);
+  const [promoInput, setPromoInput] = useState(normalizePromoCode(p.promoCode));
+  const [promo, setPromo] = useState<{ code: string; percent_off: number } | null>(null);
+  const [promoState, setPromoState] = useState<"idle" | "checking" | "ok" | "bad">("idle");
+
+  // Vérification du code promo (le serveur la refait à la réservation).
+  useEffect(() => {
+    const code = normalizePromoCode(promoInput);
+    if (!code) { setPromo(null); setPromoState("idle"); return; }
+    const ctrl = new AbortController();
+    setPromoState("checking");
+    const t = setTimeout(() => {
+      fetch(`/api/promo?${new URLSearchParams({ slug: p.slug, code })}`, { signal: ctrl.signal })
+        .then((r) => r.json())
+        .then((j) => { if (j.ok) { setPromo({ code: j.code, percent_off: j.percent_off }); setPromoState("ok"); } else { setPromo(null); setPromoState("bad"); } })
+        .catch(() => {});
+    }, 350);
+    return () => { clearTimeout(t); ctrl.abort(); };
+  }, [promoInput, p.slug]);
 
   // Stock libre sur la période choisie
   useEffect(() => {
@@ -139,6 +160,9 @@ export function BookingFlow(p: Props) {
       });
     } catch { return null; }
   }, [bikeLines, accLines, mode, nbDays, bikesCount]);
+
+  const discount = quote && promo ? promoDiscountCents(quote.total_cents, promo.percent_off) : 0;
+  const toPay = quote ? quote.total_cents - discount : 0;
 
   const lineTotal = (t: BikeType, n: number) =>
     computeQuote({ duration: mode === "half_day" ? { kind: "half_day" } : { kind: "days", days: nbDays }, bikes: [{ pricing: t, quantity: n }] }).bikes_cents;
@@ -309,7 +333,7 @@ export function BookingFlow(p: Props) {
       <aside className="lg:sticky lg:top-24">
         <div className="flex flex-col gap-4 rounded-3xl border border-line bg-white p-6 shadow-[0_6px_24px_rgba(47,61,25,0.10)]">
           <div className="flex items-baseline justify-between gap-2">
-            <div className="text-charcoal"><span className="text-2xl font-bold text-forest">{quote ? euros(quote.total_cents) : minPrice !== null ? `dès ${euros(minPrice)}` : "Votre balade"}</span>{!quote && minPrice !== null && <span className="text-sm"> / jour</span>}</div>
+            <div className="text-charcoal"><span className="text-2xl font-bold text-forest">{quote ? euros(toPay) : minPrice !== null ? `dès ${euros(minPrice)}` : "Votre balade"}</span>{!quote && minPrice !== null && <span className="text-sm"> / jour</span>}</div>
             {p.rating && (
               <a href={p.rating.url} target="_blank" rel="noopener noreferrer" className="text-sm text-charcoal hover:underline">
                 <span aria-hidden="true" className="text-sage">★</span> <strong>{p.rating.score}</strong> · {p.rating.count} avis
@@ -334,9 +358,14 @@ export function BookingFlow(p: Props) {
                   <span>{l.n} × {l.a.label}</span><span>{euros(l.a.daily_price_cents * nbDays * l.n)}</span>
                 </li>
               ))}
+              {quote && discount > 0 && promo && (
+                <li className="flex justify-between gap-3 font-medium text-forest">
+                  <span>Code {promo.code} (−{promo.percent_off} %)</span><span>−{euros(discount)}</span>
+                </li>
+              )}
               {quote && (
                 <li className="mt-2 flex justify-between gap-3 border-t border-line pt-3 text-base font-bold text-forest">
-                  <span>Total</span><span>{euros(quote.total_cents)}</span>
+                  <span>Total</span><span>{euros(toPay)}</span>
                 </li>
               )}
               {quote && quote.deposit_cents > 0 && <li className="text-xs text-charcoal/70">+ caution de {euros(quote.deposit_cents)} : simple empreinte bancaire, non débitée</li>}
@@ -345,7 +374,18 @@ export function BookingFlow(p: Props) {
             <p className="text-sm text-charcoal/70">Ajoutez les vélos de votre petite équipe : le total s'affiche ici.</p>
           )}
 
-          <button type="submit" disabled={bikesCount === 0 || !!periodError}
+          <div className="flex flex-col gap-1">
+            <label htmlFor="promo_code" className="text-xs font-bold uppercase tracking-wide text-charcoal/60">Code promo</label>
+            <input id="promo_code" name="promo_code" value={promoInput} onChange={(e) => setPromoInput(e.target.value)}
+              placeholder="Facultatif" autoComplete="off" autoCapitalize="characters" spellCheck={false}
+              className="min-h-11 w-full rounded-2xl border border-line bg-white px-4 uppercase text-charcoal placeholder:normal-case focus:border-forest focus:outline-none focus:ring-2 focus:ring-sage/40" />
+            <p aria-live="polite" className="min-h-4 text-xs">
+              {promoState === "ok" && promo && <span className="text-forest">Code {promo.code} appliqué : −{promo.percent_off} % sur la location.</span>}
+              {promoState === "bad" && <span className="text-[#8a5a2b]">Ce code n'est pas valable.</span>}
+            </p>
+          </div>
+
+          <button type="submit" disabled={bikesCount === 0 || !!periodError || promoState === "bad" || promoState === "checking"}
             className="hidden min-h-12 w-full items-center justify-center rounded-full bg-accent px-6 font-button text-base font-bold text-charcoal transition hover:bg-[#dfc89f] active:scale-[0.98] disabled:opacity-50 lg:inline-flex">
             {p.counter ? "Réserver notre balade" : "Continuer"}
           </button>
@@ -372,10 +412,10 @@ export function BookingFlow(p: Props) {
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 px-4 py-3 backdrop-blur lg:hidden" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
           <div className="min-w-0 leading-tight">
-            <div className="font-bold text-forest">{quote ? euros(quote.total_cents) : bikesCount === 0 ? "Choisissez vos vélos" : "…"}</div>
+            <div className="font-bold text-forest">{quote ? euros(toPay) : bikesCount === 0 ? "Choisissez vos vélos" : "…"}</div>
             <div className="truncate text-xs text-charcoal/70">{periodLabel}</div>
           </div>
-          <button type="submit" disabled={bikesCount === 0 || !!periodError}
+          <button type="submit" disabled={bikesCount === 0 || !!periodError || promoState === "bad" || promoState === "checking"}
             className="min-h-12 flex-none rounded-full bg-accent px-6 font-button font-bold text-charcoal transition active:scale-[0.98] disabled:opacity-50">
             {p.counter ? "Réserver" : "Continuer"}
           </button>

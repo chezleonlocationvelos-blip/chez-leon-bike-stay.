@@ -7,13 +7,15 @@ import { generateAccessToken } from "./token";
 import { encrypt, hasAppSecret } from "@/lib/crypto";
 import { stockBase, stockUnits } from "./shared-stock";
 import { loadCatalog } from "./catalog";
+import { findPromo } from "@/lib/promo/server";
+import { promoDiscountCents } from "@/lib/promo";
 
 /** Réservations qui occupent encore leur matériel (pour le stock d'accessoires). */
 const HOLDING = ["pending_payment", "pending_deposit", "confirmed", "access_preparing", "ready", "in_progress", "return_declared"];
 
 export type CreateResult =
   | { ok: true; token: string }
-  | { ok: false; error: "NOT_FOUND" | "PAST" | "TOO_LONG" | "EMPTY" | "NO_BIKES" | "NO_PANNIERS" | "CONFLICT" | "RATE_LIMIT" | "SERVER" };
+  | { ok: false; error: "NOT_FOUND" | "PAST" | "TOO_LONG" | "EMPTY" | "NO_BIKES" | "NO_PANNIERS" | "CONFLICT" | "RATE_LIMIT" | "PROMO" | "SERVER" };
 
 type Args = {
   slug: string;
@@ -23,6 +25,8 @@ type Args = {
   /** Accessoires payants : quantité par code d'accessoire. */
   accessories: Record<string, number>;
   customer: { first_name: string; last_name: string; email: string; phone: string };
+  /** Code promo saisi (facultatif) : revérifié ici, jamais cru sur parole. */
+  promoCode?: string;
 };
 
 export async function createReservation(a: Args): Promise<CreateResult> {
@@ -97,6 +101,14 @@ export async function createReservation(a: Args): Promise<CreateResult> {
     accessories: accLines.map((l) => ({ daily_price_cents: l.accessory.daily_price_cents, quantity: l.quantity })),
   });
 
+  // Code promo : remise sur la location seulement (la caution ne change pas).
+  let promo = null;
+  if (a.promoCode) {
+    promo = await findPromo(a.promoCode, acc.id);
+    if (!promo) return { ok: false, error: "PROMO" };
+  }
+  const discount = promo ? promoDiscountCents(quote.total_cents, promo.percent_off) : 0;
+
   const items = bikeLines.map((l) => ({
     bike_type_id: l.type.id,
     frame_size: l.size,
@@ -126,7 +138,7 @@ export async function createReservation(a: Args): Promise<CreateResult> {
     p_items: items,
     p_accessories: accessories,
     p_customer: a.customer,
-    p_total_cents: quote.total_cents,
+    p_total_cents: quote.total_cents - discount,
     p_deposit_cents: quote.deposit_cents,
     p_token_hash: hash,
     p_hold_minutes: holdMinutes,
@@ -137,6 +149,10 @@ export async function createReservation(a: Args): Promise<CreateResult> {
     if (error.message.includes("NOT_ENOUGH_BIKES")) return { ok: false, error: "NO_BIKES" };
     if (error.code === "23P01") return { ok: false, error: "CONFLICT" }; // course concurrente : le client peut réessayer
     return { ok: false, error: "SERVER" };
+  }
+  if (promo && typeof reservationId === "string") {
+    const { error: e2 } = await db.from("reservations").update({ discount_cents: discount, promo_code: promo.code }).eq("id", reservationId);
+    if (e2) return { ok: false, error: "SERVER" }; // le brouillon expirera tout seul
   }
   // Copie chiffrée du lien pour les emails de confirmation et de rappel (le navigateur ne la voit jamais).
   if (hasAppSecret() && typeof reservationId === "string") {

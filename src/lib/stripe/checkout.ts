@@ -15,13 +15,13 @@ type Accs = { quantity: number; unit_price_cents: number; accessories: { label: 
 async function loadReservation(tokenHash: string) {
   const db = createSupabaseServiceClient();
   const { data } = await db.from("reservations")
-    .select(`id, number, status, payment_status, deposit_status, start_at, end_at, billed_days, total_cents, deposit_amount_cents, stripe_customer_id,
+    .select(`id, number, status, payment_status, deposit_status, start_at, end_at, billed_days, total_cents, discount_cents, promo_code, deposit_amount_cents, stripe_customer_id,
              accommodations(mode), customers(email), reservation_items(quantity, unit_price_cents, frame_size, bike_types(label)),
              reservation_accessories(quantity, unit_price_cents, accessories(label))`)
     .eq("access_token_hash", tokenHash).maybeSingle();
   return data as unknown as {
     id: string; number: string; status: string; payment_status: string; deposit_status: string; start_at: string; end_at: string;
-    billed_days: number; total_cents: number; deposit_amount_cents: number; stripe_customer_id: string | null;
+    billed_days: number; total_cents: number; discount_cents: number | null; promo_code: string | null; deposit_amount_cents: number; stripe_customer_id: string | null;
     accommodations: { mode: string } | null; customers: { email: string } | null; reservation_items: Items; reservation_accessories: Accs;
   } | null;
 }
@@ -39,8 +39,13 @@ export async function createRentalCheckout(token: string, tokenHash: string): Pr
     ...r.reservation_items.map((i) => ({ name: bikeLineLabel(i.bike_types.label, i.frame_size), qty: i.quantity, unit: i.unit_price_cents })),
     ...r.reservation_accessories.map((i) => ({ name: i.accessories.label, qty: i.quantity, unit: i.unit_price_cents })),
   ];
-  // Garde-fou : les lignes envoyées à Stripe doivent égaler le total enregistré.
-  if (lines.reduce((s, l) => s + l.qty * l.unit, 0) !== r.total_cents) return { ok: false, error: "TOTAL_MISMATCH" };
+  // Garde-fou : les lignes envoyées à Stripe, moins la remise, doivent égaler le total enregistré.
+  const discount = r.discount_cents ?? 0;
+  if (lines.reduce((s, l) => s + l.qty * l.unit, 0) - discount !== r.total_cents) return { ok: false, error: "TOTAL_MISMATCH" };
+  // Remise d'un code promo : un coupon Stripe à usage unique, du montant exact enregistré.
+  const coupon = discount > 0
+    ? await getStripe().coupons.create({ amount_off: discount, currency: "eur", duration: "once", max_redemptions: 1, name: `Code ${r.promo_code ?? "promo"}` })
+    : null;
 
   const meta = { reservation_id: r.id, kind: "rental", reservation_number: r.number };
   const session = await getStripe().checkout.sessions.create({
@@ -51,6 +56,7 @@ export async function createRentalCheckout(token: string, tokenHash: string): Pr
       quantity: l.qty,
       price_data: { currency: "eur", unit_amount: l.unit, product_data: { name: `${l.name} (location ${r.number})` } },
     })),
+    ...(coupon ? { discounts: [{ coupon: coupon.id }] } : {}),
     customer: r.stripe_customer_id ?? undefined,
     customer_email: r.stripe_customer_id ? undefined : r.customers?.email,
     customer_creation: r.stripe_customer_id ? undefined : "always",

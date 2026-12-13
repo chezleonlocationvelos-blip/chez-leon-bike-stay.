@@ -25,6 +25,7 @@ const errors: Record<string, string> = {
   no_panniers: "Un accessoire n'est plus disponible en quantité suffisante sur ces dates. Réduisez la quantité ou changez de dates.",
   rate_limit: "Trop de réservations en cours. Réessayez dans quelques minutes.",
   conflict: "Un autre client vient de réserver ces vélos. Réessayez.",
+  promo: "Ce code promo n'est pas valable (ou plus valable). Retirez-le pour réserver au prix normal.",
   not_found: "Hébergement introuvable.",
   server: "Une erreur est survenue. Réessayez dans un instant.",
 };
@@ -101,6 +102,7 @@ export default async function AccommodationPage({
         today={today}
         slots={slots}
         initial={initial}
+        promoCode={sp.code}
         types={catalog.types}
         accessories={catalog.accessories}
         rating={counter ? { ...GOOGLE_RATING, url: GOOGLE_REVIEWS_URL } : undefined}

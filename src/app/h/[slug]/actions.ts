@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createSupabaseServiceClient } from "@/lib/supabase/admin";
 import { createReservation } from "@/lib/reservations/create";
 import { customerSchema, MAX_PANNIERS, MAX_PER_TYPE, parseQuantity, periodSchema } from "@/lib/reservations/schema";
+import { normalizePromoCode } from "@/lib/promo";
 import { accessoryField, loadCatalog, qtyField } from "@/lib/reservations/catalog";
 
 export async function submitReservation(slug: string, formData: FormData) {
@@ -43,7 +44,7 @@ export async function submitReservation(slug: string, formData: FormData) {
   }
 
   const { accept_terms: _accept, ...c } = customer.data;
-  const result = await createReservation({ slug, period: period.data, lines, accessories, customer: c });
+  const result = await createReservation({ slug, period: period.data, lines, accessories, customer: c, promoCode: normalizePromoCode(raw.promo_code) || undefined });
   if (!result.ok) return back(result.error.toLowerCase());
   redirect(`/r/${result.token}`);
 }

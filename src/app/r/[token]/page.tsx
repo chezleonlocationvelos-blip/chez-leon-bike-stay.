@@ -24,7 +24,7 @@ export default async function ReservationPage({
 
   const { data: r } = await db
     .from("reservations")
-    .select(`id, number, status, start_at, end_at, billed_days, total_cents, deposit_amount_cents, deposit_status, is_demo,
+    .select(`id, number, status, start_at, end_at, billed_days, total_cents, discount_cents, promo_code, deposit_amount_cents, deposit_status, is_demo,
              accommodations(name, slug, address, city, mode, latitude, longitude, access_hours, access_instructions),
              reservation_items(quantity, unit_price_cents, frame_size, bike_types(label)),
              reservation_accessories(quantity, unit_price_cents, accessories(label))`)
@@ -72,6 +72,9 @@ export default async function ReservationPage({
           {(r.reservation_accessories as unknown as { quantity: number; unit_price_cents: number; accessories: { label: string } }[]).map((i, k) => (
             <li key={`a${k}`} className="flex justify-between"><span>{i.quantity} × {i.accessories.label}</span><span>{euros(i.quantity * i.unit_price_cents)}</span></li>
           ))}
+          {(r.discount_cents ?? 0) > 0 && (
+            <li className="flex justify-between text-forest"><span>Code {r.promo_code}</span><span>−{euros(r.discount_cents)}</span></li>
+          )}
           <li className="flex justify-between border-t border-line pt-2 font-semibold"><span>Total</span><span>{euros(r.total_cents)}</span></li>
           <li className="flex justify-between text-sm"><span>Caution (empreinte bancaire, non débitée)</span><span>{euros(r.deposit_amount_cents)}</span></li>
         </ul>

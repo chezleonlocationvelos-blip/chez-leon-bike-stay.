@@ -6,7 +6,8 @@ import { GOOGLE_WRITE_REVIEW_URL, shopUrl } from "@/lib/accommodations";
 import { decrypt, hasAppSecret } from "@/lib/crypto";
 import { formatParis } from "@/lib/format";
 import { localTip } from "@/lib/localTips";
-import { confirmationEmail, depositReminderEmail, ownerNewReservationEmail, ownerReturnEmail, reviewRequestEmail } from "./templates";
+import { confirmationEmail, confirmationEmailEn, depositReminderEmail, depositReminderEmailEn, ownerNewReservationEmail, ownerReturnEmail, reviewRequestEmail, reviewRequestEmailEn } from "./templates";
+import { bikeLabel, accessoryLabel, sizeName } from "@/lib/i18n/catalog";
 import { sendEmail } from "./send";
 
 type Kind = "confirmation" | "deposit_reminder" | "review_request";
@@ -14,16 +15,16 @@ type Kind = "confirmation" | "deposit_reminder" | "review_request";
 async function load(id: string) {
   const db = createSupabaseServiceClient();
   const { data } = await db.from("reservations")
-    .select(`id, number, start_at, end_at, total_cents, deposit_amount_cents, access_token_enc, gift_recipient,
+    .select(`id, number, start_at, end_at, total_cents, deposit_amount_cents, access_token_enc, gift_recipient, locale,
              accommodations(name, slug, mode, address, city, access_hours), customers(first_name, last_name, email, phone),
-             reservation_items(quantity, unit_price_cents, frame_size, bike_types(label)),
-             reservation_accessories(quantity, unit_price_cents, accessories(label))`)
+             reservation_items(quantity, unit_price_cents, frame_size, bike_types(label, code)),
+             reservation_accessories(quantity, unit_price_cents, accessories(label, code))`)
     .eq("id", id).maybeSingle();
   return data as unknown as {
-    id: string; number: string; start_at: string; end_at: string; total_cents: number; deposit_amount_cents: number; access_token_enc: string | null; gift_recipient: string | null;
+    id: string; number: string; start_at: string; end_at: string; total_cents: number; deposit_amount_cents: number; access_token_enc: string | null; gift_recipient: string | null; locale: string | null;
     accommodations: { name: string; slug: string; mode: string; address: string | null; city: string | null; access_hours: string | null }; customers: { first_name: string; last_name: string | null; email: string; phone: string | null };
-    reservation_items: { quantity: number; unit_price_cents: number; frame_size: string | null; bike_types: { label: string } }[];
-    reservation_accessories: { quantity: number; unit_price_cents: number; accessories: { label: string } }[];
+    reservation_items: { quantity: number; unit_price_cents: number; frame_size: string | null; bike_types: { label: string; code: string } }[];
+    reservation_accessories: { quantity: number; unit_price_cents: number; accessories: { label: string; code: string } }[];
   } | null;
 }
 
@@ -39,15 +40,30 @@ export async function notify(reservationId: string, kind: Kind): Promise<"sent" 
   if (!claimed || claimed.length === 0) return "duplicate";
 
   try {
+    // Client ayant réservé en anglais à la boutique : e-mails en anglais.
+    const en = r.locale === "en" && r.accommodations.mode === "counter";
+    const fmt = (d: string) => (en
+      ? new Date(d).toLocaleString("en-GB", { timeZone: "Europe/Paris", dateStyle: "full", timeStyle: "short" })
+      : formatParis(d));
     const base = {
       firstName: r.customers.first_name, number: r.number, accommodation: r.accommodations.name,
-      startLabel: formatParis(r.start_at), endLabel: formatParis(r.end_at),
+      startLabel: fmt(r.start_at), endLabel: fmt(r.end_at),
       link: `${r.accommodations.mode === "counter" ? shopUrl() : appUrl()}/r/${decrypt(r.access_token_enc)}`,
       counter: r.accommodations.mode === "counter"
         ? { address: [r.accommodations.address, r.accommodations.city].filter(Boolean).join(", ") || null, hours: r.accommodations.access_hours }
         : undefined,
     };
-    const msg = kind === "review_request"
+    const enLines = () => [
+      ...r.reservation_items.map((i) => ({ label: `${bikeLabel(i.bike_types.code, i.bike_types.label, "en")}${i.frame_size ? ` (size ${sizeName(i.frame_size, "en")})` : ""}`, qty: i.quantity, totalCents: i.quantity * i.unit_price_cents })),
+      ...r.reservation_accessories.map((i) => ({ label: accessoryLabel(i.accessories.code, i.accessories.label, "en"), qty: i.quantity, totalCents: i.quantity * i.unit_price_cents })),
+    ];
+    const msg = en
+      ? kind === "review_request"
+        ? reviewRequestEmailEn({ firstName: base.firstName, number: base.number, googleUrl: GOOGLE_WRITE_REVIEW_URL })
+        : kind === "confirmation"
+        ? confirmationEmailEn({ ...base, link: `${base.link}?lang=en`, gift: r.gift_recipient ? { recipient: r.gift_recipient, link: `${base.link}/carte` } : undefined, totalCents: r.total_cents, depositCents: r.deposit_amount_cents, lines: enLines() })
+        : depositReminderEmailEn({ ...base, link: `${base.link}?lang=en`, depositCents: r.deposit_amount_cents })
+      : kind === "review_request"
       ? reviewRequestEmail({ firstName: base.firstName, accommodation: base.accommodation, number: base.number, link: base.link.replace("/r/", "/avis/"), googleUrl: r.accommodations.mode === "counter" ? GOOGLE_WRITE_REVIEW_URL : undefined })
       : kind === "confirmation"
       ? confirmationEmail({
@@ -60,7 +76,7 @@ export async function notify(reservationId: string, kind: Kind): Promise<"sent" 
       : depositReminderEmail({ ...base, depositCents: r.deposit_amount_cents });
     const res = await sendEmail(r.customers.email, msg);
     if (res === "skipped") { await db.from("notifications").delete().eq("reservation_id", reservationId).eq("kind", kind); return "skipped"; }
-    if (kind === "confirmation") await notifyOwner(r, base);
+    if (kind === "confirmation") await notifyOwner(r, { ...base, startLabel: formatParis(r.start_at), endLabel: formatParis(r.end_at) });
     return "sent";
   } catch (e) {
     await db.from("notifications").delete().eq("reservation_id", reservationId).eq("kind", kind); // permet un nouvel essai

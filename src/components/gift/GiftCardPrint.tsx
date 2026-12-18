@@ -9,16 +9,18 @@ type Props = {
   details: string[];
   code?: { label: string; value: string };
   footnote: string;
+  locale?: "fr" | "en";
 };
 
 /** Carte cadeau à imprimer (A4, carte à découper au centre). À l'écran : la carte et un bouton « Imprimer ». */
 export function GiftCardPrint(p: Props) {
+  const en = p.locale === "en";
   return (
     <main className="mx-auto flex max-w-4xl flex-col items-center gap-6 px-4 py-10 print:p-0">
       <style>{`@page { size: A4 landscape; margin: 12mm; } @media print { body { background: #fff !important; } .no-print { display: none !important; } }`}</style>
       <div className="no-print flex flex-col items-center gap-3 text-center">
-        <p className="text-charcoal">Votre carte cadeau est prête. Imprimez-la, découpez-la, et glissez-la sous le sapin.</p>
-        <PrintButton />
+        <p className="text-charcoal">{en ? "Your gift card is ready. Print it, cut it out and pop it under the tree." : "Votre carte cadeau est prête. Imprimez-la, découpez-la, et glissez-la sous le sapin."}</p>
+        <PrintButton label={en ? "Print the card" : "Imprimer la carte"} />
       </div>
 
       <section className="relative w-full max-w-[860px] overflow-hidden rounded-[18px] border-2 border-dashed border-forest/50 bg-[#F1E6D2] p-2 print:max-w-none"
@@ -27,9 +29,9 @@ export function GiftCardPrint(p: Props) {
           <div className="flex min-w-0 flex-col gap-3">
             <div className="flex items-center gap-3">
               <img src="/logo.png" alt="Chez Léon" width={56} height={56} className="h-14 w-14" />
-              <span className="rounded-full bg-white px-4 py-1.5 text-xs font-bold uppercase tracking-[0.12em] text-charcoal">Carte cadeau</span>
+              <span className="rounded-full bg-white px-4 py-1.5 text-xs font-bold uppercase tracking-[0.12em] text-charcoal">{en ? "Gift card" : "Carte cadeau"}</span>
             </div>
-            <p className="font-display text-4xl font-bold leading-none text-forest">Pour {p.recipient}</p>
+            <p className="font-display text-4xl font-bold leading-none text-forest">{en ? "For" : "Pour"} {p.recipient}</p>
             <h1 className="font-display text-6xl font-bold leading-[0.9] text-charcoal">{p.headline}</h1>
             <ul className="flex flex-col gap-1 text-base">
               {p.details.map((d) => <li key={d}>{d}</li>)}
@@ -40,11 +42,11 @@ export function GiftCardPrint(p: Props) {
                 <div className="font-mono text-2xl font-bold tracking-[0.12em]">{p.code.value}</div>
               </div>
             )}
-            <p className="mt-2 font-display text-3xl font-bold leading-none">De la part de {p.from}</p>
+            <p className="mt-2 font-display text-3xl font-bold leading-none">{en ? "From" : "De la part de"} {p.from}</p>
           </div>
           <div className="relative flex flex-col items-center justify-end">
             <div className="mb-2 rounded-2xl bg-white px-4 py-3 text-center text-sm font-bold leading-snug shadow-sm">
-              C&apos;est moi qui ai fait l&apos;emballage. Bonne balade !
+              {en ? "I did the wrapping myself. Have a lovely ride!" : "C’est moi qui ai fait l’emballage. Bonne balade !"}
             </div>
             <img src="/snookie/snookie.png" alt="Snookie, la mascotte de Chez Léon" width={680} height={880} className="h-auto w-[190px] sm:w-[220px]" />
           </div>

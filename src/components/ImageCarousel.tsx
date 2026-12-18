@@ -3,7 +3,8 @@
 import { useRef, useState } from "react";
 
 /** Carrousel : défilement tactile (balayage) avec accroche, flèches, points et clavier. */
-export function ImageCarousel({ images }: { images: [string, string][] }) {
+export function ImageCarousel({ images, locale = "fr" }: { images: [string, string][]; locale?: "fr" | "en" }) {
+  const en = locale === "en";
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
 
@@ -21,7 +22,7 @@ export function ImageCarousel({ images }: { images: [string, string][] }) {
 
   return (
     <section
-      aria-roledescription="carrousel" aria-label="Photos de l'hébergement" className="relative"
+      aria-roledescription={en ? "carousel" : "carrousel"} aria-label={en ? "Photos" : "Photos de l'hébergement"} className="relative"
       onKeyDown={(e) => { if (e.key === "ArrowLeft") go(index - 1); if (e.key === "ArrowRight") go(index + 1); }}
     >
       <div
@@ -31,7 +32,7 @@ export function ImageCarousel({ images }: { images: [string, string][] }) {
         {images.map(([src, alt], i) => (
           <img
             key={src} src={src} alt={alt} loading={i === 0 ? "eager" : "lazy"} draggable={false}
-            aria-label={`Photo ${i + 1} sur ${images.length}`}
+            aria-label={en ? `Photo ${i + 1} of ${images.length}` : `Photo ${i + 1} sur ${images.length}`}
             className="aspect-[4/3] w-full flex-none snap-center object-cover sm:aspect-[16/9]"
           />
         ))}
@@ -39,9 +40,9 @@ export function ImageCarousel({ images }: { images: [string, string][] }) {
 
       {images.length > 1 && (
         <>
-          <button type="button" onClick={() => go(index - 1)} aria-label="Photo précédente" className={`${arrow} left-3`}>‹</button>
-          <button type="button" onClick={() => go(index + 1)} aria-label="Photo suivante" className={`${arrow} right-3`}>›</button>
-          <div className="absolute inset-x-0 bottom-3 flex justify-center gap-2" role="group" aria-label="Choisir une photo">
+          <button type="button" onClick={() => go(index - 1)} aria-label={en ? "Previous photo" : "Photo précédente"} className={`${arrow} left-3`}>‹</button>
+          <button type="button" onClick={() => go(index + 1)} aria-label={en ? "Next photo" : "Photo suivante"} className={`${arrow} right-3`}>›</button>
+          <div className="absolute inset-x-0 bottom-3 flex justify-center gap-2" role="group" aria-label={en ? "Choose a photo" : "Choisir une photo"}>
             {images.map(([src], i) => (
               <button
                 key={src} type="button" onClick={() => go(i)} aria-label={`Photo ${i + 1}`} aria-current={i === index}

@@ -3,25 +3,26 @@ import "server-only";
 import { createSupabaseServiceClient } from "@/lib/supabase/admin";
 import { appUrl, getStripe } from "./client";
 import { shopUrl } from "@/lib/accommodations";
+import { accessoryLabel, bikeLabel, sizeName } from "@/lib/i18n/catalog";
 
 const DEPOSIT_WINDOW_MS = 24 * 3600 * 1000; // la caution s'autorise dans les 24 h avant le retrait
 const EXTENDED_AUTH_FROM_DAYS = 4;          // au-delà, on demande l'autorisation étendue si la carte le permet
 
 export type CheckoutResult = { ok: true; url: string } | { ok: false; error: "NOT_FOUND" | "NOT_PAYABLE" | "TOO_EARLY" | "TOTAL_MISMATCH" };
 
-type Items = { quantity: number; unit_price_cents: number; frame_size: string | null; bike_types: { label: string } }[];
-type Accs = { quantity: number; unit_price_cents: number; accessories: { label: string } }[];
+type Items = { quantity: number; unit_price_cents: number; frame_size: string | null; bike_types: { label: string; code: string } }[];
+type Accs = { quantity: number; unit_price_cents: number; accessories: { label: string; code: string } }[];
 
 async function loadReservation(tokenHash: string) {
   const db = createSupabaseServiceClient();
   const { data } = await db.from("reservations")
-    .select(`id, number, status, payment_status, deposit_status, start_at, end_at, billed_days, total_cents, discount_cents, promo_code, gift_card_cents, deposit_amount_cents, stripe_customer_id,
-             accommodations(mode), customers(email), reservation_items(quantity, unit_price_cents, frame_size, bike_types(label)),
-             reservation_accessories(quantity, unit_price_cents, accessories(label))`)
+    .select(`id, number, status, payment_status, deposit_status, start_at, end_at, billed_days, total_cents, discount_cents, promo_code, gift_card_cents, deposit_amount_cents, stripe_customer_id, locale,
+             accommodations(mode), customers(email), reservation_items(quantity, unit_price_cents, frame_size, bike_types(label, code)),
+             reservation_accessories(quantity, unit_price_cents, accessories(label, code))`)
     .eq("access_token_hash", tokenHash).maybeSingle();
   return data as unknown as {
     id: string; number: string; status: string; payment_status: string; deposit_status: string; start_at: string; end_at: string;
-    billed_days: number; total_cents: number; discount_cents: number | null; promo_code: string | null; gift_card_cents: number | null; deposit_amount_cents: number; stripe_customer_id: string | null;
+    billed_days: number; total_cents: number; discount_cents: number | null; promo_code: string | null; gift_card_cents: number | null; deposit_amount_cents: number; stripe_customer_id: string | null; locale: string | null;
     accommodations: { mode: string } | null; customers: { email: string } | null; reservation_items: Items; reservation_accessories: Accs;
   } | null;
 }
@@ -35,26 +36,32 @@ export async function createRentalCheckout(token: string, tokenHash: string): Pr
   if (!r) return { ok: false, error: "NOT_FOUND" };
   if (r.status !== "pending_payment" || r.payment_status === "succeeded") return { ok: false, error: "NOT_PAYABLE" };
 
+  const en = r.locale === "en";
   const lines = [
-    ...r.reservation_items.map((i) => ({ name: bikeLineLabel(i.bike_types.label, i.frame_size), qty: i.quantity, unit: i.unit_price_cents })),
-    ...r.reservation_accessories.map((i) => ({ name: i.accessories.label, qty: i.quantity, unit: i.unit_price_cents })),
+    ...r.reservation_items.map((i) => ({
+      name: en
+        ? `${bikeLabel(i.bike_types.code, i.bike_types.label, "en")}${i.frame_size ? ` (size ${sizeName(i.frame_size, "en")})` : ""}`
+        : bikeLineLabel(i.bike_types.label, i.frame_size),
+      qty: i.quantity, unit: i.unit_price_cents,
+    })),
+    ...r.reservation_accessories.map((i) => ({ name: accessoryLabel(i.accessories.code, i.accessories.label, en ? "en" : "fr"), qty: i.quantity, unit: i.unit_price_cents })),
   ];
   // Garde-fou : les lignes envoyées à Stripe, moins la remise, doivent égaler le total enregistré.
   const discount = (r.discount_cents ?? 0) + (r.gift_card_cents ?? 0);
   if (lines.reduce((s, l) => s + l.qty * l.unit, 0) - discount !== r.total_cents) return { ok: false, error: "TOTAL_MISMATCH" };
   // Remise (code promo et/ou carte cadeau) : un coupon Stripe à usage unique, du montant exact enregistré.
   const coupon = discount > 0
-    ? await getStripe().coupons.create({ amount_off: discount, currency: "eur", duration: "once", max_redemptions: 1, name: [r.discount_cents ? `Code ${r.promo_code ?? "promo"}` : "", r.gift_card_cents ? "Carte cadeau" : ""].filter(Boolean).join(" + ") })
+    ? await getStripe().coupons.create({ amount_off: discount, currency: "eur", duration: "once", max_redemptions: 1, name: [r.discount_cents ? `Code ${r.promo_code ?? "promo"}` : "", r.gift_card_cents ? (en ? "Gift card" : "Carte cadeau") : ""].filter(Boolean).join(" + ") })
     : null;
 
   const meta = { reservation_id: r.id, kind: "rental", reservation_number: r.number };
   const session = await getStripe().checkout.sessions.create({
     mode: "payment",
     allowed_payment_method_types: ["card"],
-    locale: "fr",
+    locale: en ? "en" : "fr",
     line_items: lines.map((l) => ({
       quantity: l.qty,
-      price_data: { currency: "eur", unit_amount: l.unit, product_data: { name: `${l.name} (location ${r.number})` } },
+      price_data: { currency: "eur", unit_amount: l.unit, product_data: { name: en ? `${l.name} (rental ${r.number})` : `${l.name} (location ${r.number})` } },
     })),
     ...(coupon ? { discounts: [{ coupon: coupon.id }] } : {}),
     customer: r.stripe_customer_id ?? undefined,
@@ -83,10 +90,10 @@ export async function createDepositCheckout(token: string, tokenHash: string, no
   const session = await getStripe().checkout.sessions.create({
     mode: "payment",
     allowed_payment_method_types: ["card"],
-    locale: "fr",
+    locale: r.locale === "en" ? "en" : "fr",
     line_items: [{
       quantity: 1,
-      price_data: { currency: "eur", unit_amount: r.deposit_amount_cents, product_data: { name: `Caution – empreinte bancaire, non débitée (${r.number})` } },
+      price_data: { currency: "eur", unit_amount: r.deposit_amount_cents, product_data: { name: r.locale === "en" ? `Deposit – card pre-authorisation, not charged (${r.number})` : `Caution – empreinte bancaire, non débitée (${r.number})` } },
     }],
     customer: r.stripe_customer_id ?? undefined,
     customer_email: r.stripe_customer_id ? undefined : r.customers?.email,

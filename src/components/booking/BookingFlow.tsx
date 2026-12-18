@@ -5,7 +5,9 @@ import { accessoryField, qtyField } from "@/lib/reservations/fields";
 import { sharedFree, stockBase } from "@/lib/reservations/shared-stock";
 import { normalizePromoCode, promoDiscountCents } from "@/lib/promo";
 import { giftUseCents, normalizeGiftCode } from "@/lib/gift";
-import { ACCESSORY_MOMENTS, BIKE_MOMENTS, SIZE_GUIDE } from "@/lib/booking/experience";
+import { bookingDict, type BookingDict } from "@/lib/i18n/booking";
+import { formatEuros, intlLocale, type Locale } from "@/lib/i18n";
+import { accessoryLabel, accessoryMoment, bikeLabel, bikeMoment, sizeGuide, sizeName } from "@/lib/i18n/catalog";
 
 type Slot = { id: string; start: string; end: string };
 type BikeType = BikeTypePricing & { id: string; code: string; label: string; sizes: string[] };
@@ -28,14 +30,14 @@ type Props = {
   promoCode?: string;
   /** Code de carte cadeau déjà rempli (lien ?carte=SNOOK-…). */
   giftCode?: string;
+  /** Langue de la page (français par défaut). */
+  locale?: Locale;
 };
 
 const MAX = 10;
-const euros = (c: number) =>
-  (c / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: c % 100 === 0 ? 0 : 2 });
-const day = (d: string) =>
-  new Date(`${d}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-const hh = (t: string) => t.replace(":00", "h").replace(":", "h");
+const dayIn = (l: Locale) => (d: string) =>
+  new Date(`${d}T12:00:00Z`).toLocaleDateString(intlLocale(l), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const hhIn = (l: Locale) => (t: string) => (l === "en" ? t : t.replace(":00", "h").replace(":", "h"));
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86_400_000) + 1;
 const keyOf = (code: string, size: string | null) => (size ? `${code}__${size}` : code);
 
@@ -50,20 +52,20 @@ function Check() {
   );
 }
 
-function Counter({ label, value, max, onChange }: { label: string; value: number; max: number; onChange: (n: number) => void }) {
+function Counter({ label, value, max, onChange, t }: { label: string; value: number; max: number; onChange: (n: number) => void; t: BookingDict }) {
   return (
     <div className="flex items-center gap-3">
-      <button type="button" className={roundBtn} onClick={() => onChange(value - 1)} disabled={value === 0} aria-label={`Retirer : ${label}`}>−</button>
+      <button type="button" className={roundBtn} onClick={() => onChange(value - 1)} disabled={value === 0} aria-label={t.remove(label)}>−</button>
       <span className="w-6 text-center text-lg font-bold text-forest" aria-live="polite">{value}</span>
-      <button type="button" className={roundBtn} onClick={() => onChange(value + 1)} disabled={value >= max} aria-label={`Ajouter : ${label}`}>+</button>
+      <button type="button" className={roundBtn} onClick={() => onChange(value + 1)} disabled={value >= max} aria-label={t.add(label)}>+</button>
     </div>
   );
 }
 
-function Scarcity({ free, loaded }: { free: number | undefined; loaded: boolean }) {
+function Scarcity({ free, loaded, t }: { free: number | undefined; loaded: boolean; t: BookingDict }) {
   if (!loaded || free === undefined) return null;
-  if (free === 0) return <span className="rounded-full bg-[#f3ece4] px-2.5 py-0.5 text-xs font-medium text-[#8a5a2b]">Complet sur ces dates</span>;
-  if (free <= 2) return <span className="rounded-full bg-accent/60 px-2.5 py-0.5 text-xs font-medium text-forest">Plus que {free} sur ces dates</span>;
+  if (free === 0) return <span className="rounded-full bg-[#f3ece4] px-2.5 py-0.5 text-xs font-medium text-[#8a5a2b]">{t.full}</span>;
+  if (free <= 2) return <span className="rounded-full bg-accent/60 px-2.5 py-0.5 text-xs font-medium text-forest">{t.onlyLeft(free)}</span>;
   return null;
 }
 
@@ -73,6 +75,13 @@ function Scarcity({ free, loaded }: { free: number | undefined; loaded: boolean 
  * Les champs envoyés sont les mêmes qu'avant : le serveur recalcule et revérifie tout.
  */
 export function BookingFlow(p: Props) {
+  const locale = p.locale ?? "fr";
+  const t = bookingDict(locale);
+  const euros = (c: number) => formatEuros(c, locale);
+  const day = dayIn(locale);
+  const hh = hhIn(locale);
+  const bLabel = (x: { code: string; label: string }) => bikeLabel(x.code, x.label, locale);
+  const aLabel = (x: { code: string; label: string }) => accessoryLabel(x.code, x.label, locale);
   const [mode, setMode] = useState<Mode>(p.initial.mode);
   const [start, setStart] = useState(p.initial.start);
   const [end, setEnd] = useState(p.initial.end);
@@ -195,8 +204,8 @@ export function BookingFlow(p: Props) {
   const slotObj = p.slots.find((s) => s.id === slot) ?? p.slots[0];
   const periodLabel = mode === "half_day"
     ? `${day(date)} · ${slotObj ? `${hh(slotObj.start)} – ${hh(slotObj.end)}` : ""}`
-    : start === end ? `${day(start)} · la journée` : `${day(start)} → ${day(end)} · ${nbDays} jours`;
-  const periodError = avail && "error" in avail ? (avail.error === "too_long" ? "30 jours maximum : choisissez une période plus courte." : "Ce créneau est déjà passé : choisissez une autre date.") : null;
+    : start === end ? `${day(start)} · ${t.allDay}` : `${day(start)} → ${day(end)} · ${t.days(nbDays)}`;
+  const periodError = avail && "error" in avail ? (avail.error === "too_long" ? t.tooLong : t.past) : null;
   const minPrice = p.types.length ? Math.min(...p.types.map((t) => t.price_from_three_days_cents)) : null;
 
   const tab = (value: Mode, label: string, hint: string) => (
@@ -219,32 +228,33 @@ export function BookingFlow(p: Props) {
 
   return (
     <form action={p.action} className="flex flex-col gap-10 pb-28 lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-12 lg:pb-0">
-      <div aria-hidden="true" className="absolute left-[-9999px]"><label>Ne pas remplir<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
+      <div aria-hidden="true" className="absolute left-[-9999px]"><label>{t.honeypot}<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
 
+      <input type="hidden" name="locale" value={locale} />
       <div className="flex flex-col gap-12">
         {/* 1. Dates */}
         <section className="flex flex-col gap-4">
-          {step(1, "Quand partez-vous en balade ?", p.counter ? "Départ de 9h à 12h ou de 14h à 18h30, retour jusqu'à 18h30." : undefined)}
+          {step(1, t.step1, p.counter ? t.step1ShopHint : undefined)}
           <div className="grid grid-cols-2 gap-3">
-            {tab("days", "À la journée", "9h – 18h30")}
-            {tab("half_day", "Demi-journée", "4 heures de balade")}
+            {tab("days", t.fullDay, t.fullDayHint)}
+            {tab("half_day", t.halfDay, t.halfDayHint)}
           </div>
           {mode === "days" ? (
             <div className="grid grid-cols-2 gap-3">
-              <label className="flex flex-col gap-1 text-sm text-charcoal">Départ
+              <label className="flex flex-col gap-1 text-sm text-charcoal">{t.start}
                 <input type="date" name="start_date" min={p.today} value={start} required className={field}
                   onChange={(e) => { setStart(e.target.value); if (e.target.value > end) setEnd(e.target.value); }} />
               </label>
-              <label className="flex flex-col gap-1 text-sm text-charcoal">Retour <span className="sr-only">(inclus)</span>
+              <label className="flex flex-col gap-1 text-sm text-charcoal">{t.end} <span className="sr-only">{t.endIncluded}</span>
                 <input type="date" name="end_date" min={start || p.today} value={end} required onChange={(e) => setEnd(e.target.value)} className={field} />
               </label>
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-3">
-              <label className="flex flex-col gap-1 text-sm text-charcoal">Le
+              <label className="flex flex-col gap-1 text-sm text-charcoal">{t.on}
                 <input type="date" name="date" min={p.today} value={date} required onChange={(e) => setDate(e.target.value)} className={field} />
               </label>
-              <label className="flex flex-col gap-1 text-sm text-charcoal">Créneau
+              <label className="flex flex-col gap-1 text-sm text-charcoal">{t.slot}
                 <select name="slot" value={slot} onChange={(e) => setSlot(e.target.value)} className={field}>
                   {p.slots.map((sl) => <option key={sl.id} value={sl.id}>{hh(sl.start)} – {hh(sl.end)}</option>)}
                 </select>
@@ -256,54 +266,54 @@ export function BookingFlow(p: Props) {
 
         {/* 2. Vélos */}
         <section className="flex flex-col gap-4">
-          {step(2, "Qui vient rouler ?", "Un vélo par personne. Casque et antivol offerts avec chaque vélo.")}
+          {step(2, t.step2, t.step2Hint)}
           {p.types.length === 0 && (
-            <p className="rounded-2xl bg-white p-4">Aucun vélo n'est encore proposé ici. Écrivez-nous à <a className="underline" href="mailto:chezleonlocationvelos@gmail.com">chezleonlocationvelos@gmail.com</a>, on vous répond vite.</p>
+            <p className="rounded-2xl bg-white p-4">{t.noBikesBefore} <a className="underline" href="mailto:chezleonlocationvelos@gmail.com">chezleonlocationvelos@gmail.com</a>{t.noBikesAfter}</p>
           )}
-          {p.types.map((t) => {
-            const sizes = t.sizes.length ? t.sizes : [null];
-            const chosen = sizes.reduce((s, z) => s + (qty[keyOf(t.code, z)] ?? 0), 0);
-            const allFree = sizes.reduce((s, z) => s + (freeBike(t.code, z) ?? 0), 0);
+          {p.types.map((bt) => {
+            const sizes = bt.sizes.length ? bt.sizes : [null];
+            const chosen = sizes.reduce((s, z) => s + (qty[keyOf(bt.code, z)] ?? 0), 0);
+            const allFree = sizes.reduce((s, z) => s + (freeBike(bt.code, z) ?? 0), 0);
             return (
-              <article key={t.id} className={`rounded-3xl border bg-white p-5 shadow-[0_1px_2px_rgba(47,61,25,0.06)] transition ${chosen > 0 ? "border-forest ring-1 ring-forest" : "border-line"}`}>
+              <article key={bt.id} className={`rounded-3xl border bg-white p-5 shadow-[0_1px_2px_rgba(47,61,25,0.06)] transition ${chosen > 0 ? "border-forest ring-1 ring-forest" : "border-line"}`}>
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <h3 className="text-lg font-bold text-forest">{t.label}</h3>
-                    {BIKE_MOMENTS[t.code] && <p className="text-sm text-charcoal/80">{BIKE_MOMENTS[t.code]}</p>}
+                    <h3 className="text-lg font-bold text-forest">{bLabel(bt)}</h3>
+                    {bikeMoment(bt.code, locale) && <p className="text-sm text-charcoal/80">{bikeMoment(bt.code, locale)}</p>}
                   </div>
                   <div className="text-right">
-                    <div className="text-sm text-charcoal/80">dès <strong className="text-base text-forest">{euros(t.price_from_three_days_cents)}</strong> / jour</div>
-                    {loaded && allFree === 0 && <Scarcity free={0} loaded />}
+                    <div className="text-sm text-charcoal/80">{t.from} <strong className="text-base text-forest">{euros(bt.price_from_three_days_cents)}</strong> {t.perDay}</div>
+                    {loaded && allFree === 0 && <Scarcity free={0} loaded t={t} />}
                   </div>
                 </div>
                 <div className="mt-4 flex flex-col divide-y divide-line border-t border-line">
                   {sizes.map((z) => {
-                    const k = keyOf(t.code, z);
-                    const free = freeBike(t.code, z);
-                    const label = z ? `Taille ${z}` : t.label;
+                    const k = keyOf(bt.code, z);
+                    const free = freeBike(bt.code, z);
+                    const label = z ? t.size(sizeName(z, locale)) : bLabel(bt);
                     return (
                       <div key={k} className="flex items-center justify-between gap-4 py-3">
                         <div className="min-w-0">
-                          <div className="font-medium text-forest">{z ? `Taille ${z}` : "Nombre de vélos"}</div>
+                          <div className="font-medium text-forest">{z ? t.size(sizeName(z, locale)) : t.howMany}</div>
                           <div className="flex flex-wrap items-center gap-2 text-xs text-charcoal/70">
-                            {z && SIZE_GUIDE[z] && <span>pour {SIZE_GUIDE[z]}</span>}
-                            {free !== 0 && <Scarcity free={free} loaded={loaded} />}
+                            {z && sizeGuide(z, locale) && <span>{t.forWho(sizeGuide(z, locale)!)}</span>}
+                            {free !== 0 && <Scarcity free={free} loaded={loaded} t={t} />}
                           </div>
                         </div>
-                        <Counter label={`${t.label} ${label}`} value={qty[k] ?? 0} max={Math.min(MAX, free ?? MAX)}
+                        <Counter t={t} label={`${bLabel(bt)} ${label}`} value={qty[k] ?? 0} max={Math.min(MAX, free ?? MAX)}
                           onChange={(n) => setQty((q) => ({ ...q, [k]: Math.max(0, Math.min(MAX, free ?? MAX, n)) }))} />
-                        <input type="hidden" name={qtyField(t.code, z)} value={qty[k] ?? 0} />
+                        <input type="hidden" name={qtyField(bt.code, z)} value={qty[k] ?? 0} />
                       </div>
                     );
                   })}
                 </div>
                 <details className="mt-1 text-sm text-charcoal">
-                  <summary className="cursor-pointer text-forest underline decoration-sage underline-offset-4">Tarifs{t.sizes.length ? " et guide des tailles" : ""}</summary>
+                  <summary className="cursor-pointer text-forest underline decoration-sage underline-offset-4">{t.prices}{bt.sizes.length ? t.andSizeGuide : ""}</summary>
                   <ul className="mt-2 flex flex-col gap-0.5">
-                    <li>Demi-journée : {euros(t.half_day_price_cents)} · 1 jour : {euros(t.daily_price_cents)} · 2 jours : {euros(t.two_days_price_cents)}</li>
-                    <li>Dès 3 jours : {euros(t.price_from_three_days_cents)} par jour</li>
-                    <li>Caution : {euros(t.deposit_cents)} par vélo (empreinte bancaire, non débitée)</li>
-                    {t.sizes.length > 0 && <li className="mt-1">Tailles données à titre indicatif. Dans le doute, on règle la selle ensemble sur place.</li>}
+                    <li>{t.priceLine(euros(bt.half_day_price_cents), euros(bt.daily_price_cents), euros(bt.two_days_price_cents))}</li>
+                    <li>{t.from3Days(euros(bt.price_from_three_days_cents))}</li>
+                    <li>{t.depositLine(euros(bt.deposit_cents))}</li>
+                    {bt.sizes.length > 0 && <li className="mt-1">{t.sizesNote}</li>}
                   </ul>
                 </details>
               </article>
@@ -314,7 +324,7 @@ export function BookingFlow(p: Props) {
         {/* 3. Accessoires */}
         {p.accessories.length > 0 && (
           <section className="flex flex-col gap-4">
-            {step(3, "Pour que tout le monde soit du voyage", "Facultatif. Prix par jour.")}
+            {step(3, t.step3, t.step3Hint)}
             <div className="flex flex-col divide-y divide-line rounded-3xl border border-line bg-white px-5">
               {p.accessories.map((a) => {
                 const free = freeAcc(a.code);
@@ -322,13 +332,13 @@ export function BookingFlow(p: Props) {
                 return (
                   <div key={a.id} className="flex items-center justify-between gap-4 py-4">
                     <div className="min-w-0">
-                      <div className="font-medium text-forest">{a.label} <span className="font-normal text-charcoal/70">· {euros(a.daily_price_cents)}</span></div>
+                      <div className="font-medium text-forest">{aLabel(a)} <span className="font-normal text-charcoal/70">· {euros(a.daily_price_cents)}</span></div>
                       <div className="flex flex-wrap items-center gap-2 text-xs text-charcoal/70">
-                        {ACCESSORY_MOMENTS[a.code] && <span>{ACCESSORY_MOMENTS[a.code]}</span>}
-                        <Scarcity free={free} loaded={loaded} />
+                        {accessoryMoment(a.code, locale) && <span>{accessoryMoment(a.code, locale)}</span>}
+                        <Scarcity free={free} loaded={loaded} t={t} />
                       </div>
                     </div>
-                    <Counter label={a.label} value={acc[a.code] ?? 0} max={max}
+                    <Counter t={t} label={aLabel(a)} value={acc[a.code] ?? 0} max={max}
                       onChange={(n) => setAcc((x) => ({ ...x, [a.code]: Math.max(0, Math.min(max, n)) }))} />
                     <input type="hidden" name={accessoryField(a.code)} value={acc[a.code] ?? 0} />
                   </div>
@@ -340,29 +350,29 @@ export function BookingFlow(p: Props) {
 
         {/* 4. Coordonnées */}
         <section id="coordonnees" className="flex scroll-mt-24 flex-col gap-4">
-          {step(p.accessories.length > 0 ? 4 : 3, "À quel nom ?", p.counter ? "Pour vous envoyer la confirmation et vous accueillir par votre prénom." : "Pour vous envoyer la confirmation et le code d'accès.")}
+          {step(p.accessories.length > 0 ? 4 : 3, t.step4, p.counter ? t.step4ShopHint : t.step4StayHint)}
           <div className="grid grid-cols-2 gap-3">
-            <label className="flex flex-col gap-1 text-sm text-charcoal">Prénom<input name="first_name" required autoComplete="given-name" className={field} /></label>
-            <label className="flex flex-col gap-1 text-sm text-charcoal">Nom<input name="last_name" required autoComplete="family-name" className={field} /></label>
+            <label className="flex flex-col gap-1 text-sm text-charcoal">{t.firstName}<input name="first_name" required autoComplete="given-name" className={field} /></label>
+            <label className="flex flex-col gap-1 text-sm text-charcoal">{t.lastName}<input name="last_name" required autoComplete="family-name" className={field} /></label>
           </div>
-          <label className="flex flex-col gap-1 text-sm text-charcoal">E-mail<input type="email" name="email" required autoComplete="email" className={field} /></label>
-          <label className="flex flex-col gap-1 text-sm text-charcoal">Téléphone<input type="tel" name="phone" required autoComplete="tel" className={field} /></label>
+          <label className="flex flex-col gap-1 text-sm text-charcoal">{t.email}<input type="email" name="email" required autoComplete="email" className={field} /></label>
+          <label className="flex flex-col gap-1 text-sm text-charcoal">{t.phone}<input type="tel" name="phone" required autoComplete="tel" className={field} /></label>
           {p.counter && (
             <div className="flex flex-col gap-3 rounded-2xl bg-[#f6f1e7] p-4">
               <label className="flex items-start gap-2 text-sm text-charcoal">
                 <input type="checkbox" name="is_gift" checked={isGift} onChange={(e) => setIsGift(e.target.checked)} className="mt-0.5 h-5 w-5 accent-forest" />
-                <span><strong>C&apos;est un cadeau</strong> : vous recevrez une carte cadeau à imprimer avec la date et les vélos.</span>
+                <span><strong>{t.isGiftStrong}</strong>{t.isGiftRest}</span>
               </label>
               {isGift && (
-                <label className="flex flex-col gap-1 text-sm text-charcoal">Prénom de la personne qui reçoit la balade
-                  <input name="gift_recipient" required maxLength={60} placeholder="ex. Papa et Maman" className={field} />
+                <label className="flex flex-col gap-1 text-sm text-charcoal">{t.giftRecipient}
+                  <input name="gift_recipient" required maxLength={60} placeholder={t.giftRecipientPlaceholder} className={field} />
                 </label>
               )}
             </div>
           )}
           <label className="flex items-start gap-2 text-sm text-charcoal">
             <input type="checkbox" name="accept_terms" required className="mt-0.5 h-5 w-5 accent-forest" />
-            <span>J'accepte les <a href="/conditions" target="_blank" className="underline">conditions de location</a> et la <a href="/confidentialite" target="_blank" className="underline">politique de confidentialité</a>.</span>
+            <span>{t.acceptBefore}<a href="/conditions" target="_blank" className="underline">{t.terms}</a>{t.and}<a href="/confidentialite" target="_blank" className="underline">{t.privacy}</a>.</span>
           </label>
         </section>
       </div>
@@ -371,16 +381,16 @@ export function BookingFlow(p: Props) {
       <aside className="lg:sticky lg:top-24">
         <div className="flex flex-col gap-4 rounded-3xl border border-line bg-white p-6 shadow-[0_6px_24px_rgba(47,61,25,0.10)]">
           <div className="flex items-baseline justify-between gap-2">
-            <div className="text-charcoal"><span className="text-2xl font-bold text-forest">{quote ? euros(toPay) : minPrice !== null ? `dès ${euros(minPrice)}` : "Votre balade"}</span>{!quote && minPrice !== null && <span className="text-sm"> / jour</span>}</div>
+            <div className="text-charcoal"><span className="text-2xl font-bold text-forest">{quote ? euros(toPay) : minPrice !== null ? `${t.from} ${euros(minPrice)}` : t.yourRide}</span>{!quote && minPrice !== null && <span className="text-sm"> {t.perDay}</span>}</div>
             {p.rating && (
               <a href={p.rating.url} target="_blank" rel="noopener noreferrer" className="text-sm text-charcoal hover:underline">
-                <span aria-hidden="true" className="text-sage">★</span> <strong>{p.rating.score}</strong> · {p.rating.count} avis
+                <span aria-hidden="true" className="text-sage">★</span> <strong>{p.rating.score}</strong> · {p.rating.count} {t.reviews}
               </a>
             )}
           </div>
 
           <div className="rounded-2xl border border-line px-4 py-3 text-sm">
-            <div className="text-xs font-bold uppercase tracking-wide text-charcoal/60">Votre balade</div>
+            <div className="text-xs font-bold uppercase tracking-wide text-charcoal/60">{t.yourRide}</div>
             <div className="mt-0.5 font-medium text-forest">{periodLabel}</div>
           </div>
 
@@ -388,76 +398,76 @@ export function BookingFlow(p: Props) {
             <ul className="flex flex-col gap-1.5 text-sm text-charcoal">
               {bikeLines.map((l) => (
                 <li key={keyOf(l.t.code, l.size)} className="flex justify-between gap-3">
-                  <span>{l.n} × {l.t.label}{l.size ? ` (${l.size})` : ""}</span><span>{euros(lineTotal(l.t, l.n))}</span>
+                  <span>{l.n} × {bLabel(l.t)}{l.size ? ` (${sizeName(l.size, locale)})` : ""}</span><span>{euros(lineTotal(l.t, l.n))}</span>
                 </li>
               ))}
               {accLines.map((l) => (
                 <li key={l.a.code} className="flex justify-between gap-3">
-                  <span>{l.n} × {l.a.label}</span><span>{euros(l.a.daily_price_cents * nbDays * l.n)}</span>
+                  <span>{l.n} × {aLabel(l.a)}</span><span>{euros(l.a.daily_price_cents * nbDays * l.n)}</span>
                 </li>
               ))}
               {quote && discount > 0 && promo && (
                 <li className="flex justify-between gap-3 font-medium text-forest">
-                  <span>Code {promo.code} (−{promo.percent_off} %)</span><span>−{euros(discount)}</span>
+                  <span>{t.promoLine(promo.code, promo.percent_off)}</span><span>−{euros(discount)}</span>
                 </li>
               )}
               {quote && giftCents > 0 && (
                 <li className="flex justify-between gap-3 font-medium text-forest">
-                  <span>Carte cadeau</span><span>−{euros(giftCents)}</span>
+                  <span>{t.giftCard}</span><span>−{euros(giftCents)}</span>
                 </li>
               )}
               {quote && (
                 <li className="mt-2 flex justify-between gap-3 border-t border-line pt-3 text-base font-bold text-forest">
-                  <span>{giftCents > 0 || discount > 0 ? "À payer" : "Total"}</span><span>{euros(toPay)}</span>
+                  <span>{giftCents > 0 || discount > 0 ? t.toPay : t.total}</span><span>{euros(toPay)}</span>
                 </li>
               )}
-              {quote && quote.deposit_cents > 0 && <li className="text-xs text-charcoal/70">+ caution de {euros(quote.deposit_cents)} : simple empreinte bancaire, non débitée</li>}
+              {quote && quote.deposit_cents > 0 && <li className="text-xs text-charcoal/70">{t.depositNote(euros(quote.deposit_cents))}</li>}
             </ul>
           ) : (
-            <p className="text-sm text-charcoal/70">Ajoutez les vélos de votre petite équipe : le total s'affiche ici.</p>
+            <p className="text-sm text-charcoal/70">{t.emptyCart}</p>
           )}
 
           <div className="flex flex-col gap-1">
-            <label htmlFor="promo_code" className="text-xs font-bold uppercase tracking-wide text-charcoal/60">Code promo</label>
+            <label htmlFor="promo_code" className="text-xs font-bold uppercase tracking-wide text-charcoal/60">{t.promoCode}</label>
             <input id="promo_code" name="promo_code" value={promoInput} onChange={(e) => setPromoInput(e.target.value)}
-              placeholder="Facultatif" autoComplete="off" autoCapitalize="characters" spellCheck={false}
+              placeholder={t.optional} autoComplete="off" autoCapitalize="characters" spellCheck={false}
               className="min-h-11 w-full rounded-2xl border border-line bg-white px-4 uppercase text-charcoal placeholder:normal-case focus:border-forest focus:outline-none focus:ring-2 focus:ring-sage/40" />
             <p aria-live="polite" className="min-h-4 text-xs">
-              {promoState === "ok" && promo && <span className="text-forest">Code {promo.code} appliqué : −{promo.percent_off} % sur la location.</span>}
-              {promoState === "bad" && <span className="text-[#8a5a2b]">Ce code n'est pas valable.</span>}
+              {promoState === "ok" && promo && <span className="text-forest">{t.promoOk(promo.code, promo.percent_off)}</span>}
+              {promoState === "bad" && <span className="text-[#8a5a2b]">{t.promoBad}</span>}
             </p>
           </div>
 
           <details className="text-sm" open={!!p.giftCode}>
-            <summary className="cursor-pointer text-forest underline decoration-sage underline-offset-4">J&apos;ai une carte cadeau</summary>
+            <summary className="cursor-pointer text-forest underline decoration-sage underline-offset-4">{t.haveGiftCard}</summary>
             <div className="mt-2 flex flex-col gap-1">
-              <input aria-label="Code de la carte cadeau" name="gift_code" value={giftInput} onChange={(e) => setGiftInput(e.target.value)}
+              <input aria-label={t.giftCardCode} name="gift_code" value={giftInput} onChange={(e) => setGiftInput(e.target.value)}
                 placeholder="SNOOK-XXXX-XXXX" autoComplete="off" spellCheck={false}
                 className="min-h-11 w-full rounded-2xl border border-line bg-white px-4 uppercase text-charcoal placeholder:normal-case focus:border-forest focus:outline-none focus:ring-2 focus:ring-sage/40" />
               <p aria-live="polite" className="min-h-4 text-xs">
-                {giftState === "ok" && giftCard && <span className="text-forest">Carte valable : {euros(giftCard.balance_cents)} disponibles.{quote && giftCard.balance_cents > quote.total_cents - discount ? " Le reste sera gardé pour une prochaine balade." : ""}</span>}
-                {giftState === "bad" && <span className="text-[#8a5a2b]">Cette carte n&apos;est pas valable, épuisée ou expirée.</span>}
+                {giftState === "ok" && giftCard && <span className="text-forest">{t.giftOk(euros(giftCard.balance_cents))}{quote && giftCard.balance_cents > quote.total_cents - discount ? t.giftRest : ""}</span>}
+                {giftState === "bad" && <span className="text-[#8a5a2b]">{t.giftBad}</span>}
               </p>
             </div>
           </details>
 
           <button type="submit" disabled={bikesCount === 0 || !!periodError || promoState === "bad" || promoState === "checking" || giftState === "bad" || giftState === "checking"}
             className="hidden min-h-12 w-full items-center justify-center rounded-full bg-accent px-6 font-button text-base font-bold text-charcoal transition hover:bg-[#dfc89f] active:scale-[0.98] disabled:opacity-50 lg:inline-flex">
-            {p.counter ? "Réserver notre balade" : "Continuer"}
+            {p.counter ? t.bookShop : t.next}
           </button>
-          <p className="hidden text-center text-xs text-charcoal/70 lg:block">Vous vérifiez le récapitulatif avant de payer.</p>
+          <p className="hidden text-center text-xs text-charcoal/70 lg:block">{t.reviewBefore}</p>
 
           <ul className="flex flex-col gap-2 border-t border-line pt-4 text-sm text-charcoal">
-            <li className="flex gap-2"><Check />Casque et antivol offerts, comme toujours</li>
-            <li className="flex gap-2"><Check />Confirmation immédiate, vos vélos sont mis de côté</li>
-            {p.counter && p.pickup && <li className="flex gap-2"><Check />Retrait {p.pickup.address}{p.pickup.hours ? `, ${p.pickup.hours}` : ""}</li>}
+            <li className="flex gap-2"><Check />{t.perk1}</li>
+            <li className="flex gap-2"><Check />{t.perk2}</li>
+            {p.counter && p.pickup && <li className="flex gap-2"><Check />{t.pickup} {p.pickup.address}{p.pickup.hours ? `, ${p.pickup.hours}` : ""}</li>}
           </ul>
 
           {p.counter && (
             <div className="flex items-center gap-3 rounded-2xl bg-[#f6f1e7] p-3">
               <img src="/snookie/snookie.png" alt="" width={680} height={880} className="h-16 w-auto flex-none" />
               <p className="text-sm text-charcoal">
-                Chez Léon, c'est une boutique de famille : un petit-fils et ses grands-parents vous accueillent, et vous glissent leur balade préférée du moment.
+                {t.family}
               </p>
             </div>
           )}
@@ -468,12 +478,12 @@ export function BookingFlow(p: Props) {
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 px-4 py-3 backdrop-blur lg:hidden" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
           <div className="min-w-0 leading-tight">
-            <div className="font-bold text-forest">{quote ? euros(toPay) : bikesCount === 0 ? "Choisissez vos vélos" : "…"}</div>
+            <div className="font-bold text-forest">{quote ? euros(toPay) : bikesCount === 0 ? t.chooseBikes : "…"}</div>
             <div className="truncate text-xs text-charcoal/70">{periodLabel}</div>
           </div>
           <button type="submit" disabled={bikesCount === 0 || !!periodError || promoState === "bad" || promoState === "checking" || giftState === "bad" || giftState === "checking"}
             className="min-h-12 flex-none rounded-full bg-accent px-6 font-button font-bold text-charcoal transition active:scale-[0.98] disabled:opacity-50">
-            {p.counter ? "Réserver" : "Continuer"}
+            {p.counter ? t.bookShopShort : t.next}
           </button>
         </div>
       </div>

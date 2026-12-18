@@ -122,3 +122,22 @@ export function mapsUrl(it: Itinerary, origin: { lat: number; lng: number }): st
   if (it.waypoints.length) p.set("waypoints", it.waypoints.join("|"));
   return `https://www.google.com/maps/dir/?${p.toString()}`;
 }
+
+/** Textes anglais des itinéraires de la boutique (les autres restent en français). */
+export const ITINERARIES_EN: Record<string, { title: string; summary: string; tip: string }> = {
+  "tours-villandry": {
+    title: "Tours → Villandry along the banks of the Cher",
+    summary: "Cycle path along the Cher, through the little port of Savonnières, then on to the gardens of the Château de Villandry.",
+    tip: "Savonnières is the perfect lunch stop. Allow an extra hour to visit the gardens.",
+  },
+  "villandry-usse": {
+    title: "Villandry → Château d'Ussé",
+    summary: "A Loire à Vélo stage: the gardens of Villandry, a view over the meeting of the Cher and the Loire, and the fairy-tale Château d'Ussé.",
+    tip: "The route follows the Loire embankment on a shared road: take care around Langeais.",
+  },
+  "reliefs-indre": {
+    title: "Indre valley loop (signposted loop no. 15)",
+    summary: "A short signposted loop through Pont-de-Ruan, Artannes and Monts, partly on the Indre à Vélo trail.",
+    tip: "Ideal for half a day, with children or for a first ride.",
+  },
+};

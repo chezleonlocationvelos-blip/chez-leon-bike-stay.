@@ -5,11 +5,14 @@ import { createReservation } from "@/lib/reservations/create";
 import { customerSchema, MAX_PANNIERS, MAX_PER_TYPE, parseQuantity, periodSchema } from "@/lib/reservations/schema";
 import { normalizePromoCode } from "@/lib/promo";
 import { normalizeGiftCode } from "@/lib/gift";
+import { parseLocale } from "@/lib/i18n";
 import { accessoryField, loadCatalog, qtyField } from "@/lib/reservations/catalog";
 
 export async function submitReservation(slug: string, formData: FormData) {
-  const back = (e: string) => redirect(`/h/${slug}?error=${e}`);
   const raw = Object.fromEntries(formData);
+  const locale = parseLocale(raw.locale) ?? "fr";
+  const lang = locale === "en" ? "&lang=en" : "";
+  const back = (e: string) => redirect(`/h/${slug}?error=${e}${lang}`);
   if (String(raw.website ?? "") !== "") return back("server"); // champ piège rempli : robot
 
   const customer = customerSchema.safeParse(raw);
@@ -50,7 +53,8 @@ export async function submitReservation(slug: string, formData: FormData) {
   const result = await createReservation({ slug, period: period.data, lines, accessories, customer: c, promoCode: normalizePromoCode(raw.promo_code) || undefined,
     giftCode: normalizeGiftCode(raw.gift_code) || undefined,
     giftRecipient: raw.is_gift === "on" ? String(raw.gift_recipient ?? "").trim().slice(0, 60) || undefined : undefined,
+    locale,
   });
   if (!result.ok) return back(result.error.toLowerCase());
-  redirect(`/r/${result.token}`);
+  redirect(`/r/${result.token}${locale === "en" ? "?lang=en" : ""}`);
 }

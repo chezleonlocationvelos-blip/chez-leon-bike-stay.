@@ -11,31 +11,20 @@ import { ImageCarousel } from "@/components/ImageCarousel";
 import { Itineraries } from "@/components/Itineraries";
 import { SiteHeader } from "@/components/SiteHeader";
 import { GOOGLE_RATING, GOOGLE_REVIEWS_URL, isCounter, SHOP_SLUG } from "@/lib/accommodations";
+import { bookingDict } from "@/lib/i18n/booking";
+import { getLocale } from "@/lib/i18n/server";
 import { ACCOMMODATION_GALLERY, ACCOMMODATION_PHOTOS, DEFAULT_ACCOMMODATION_PHOTO } from "@/lib/photos";
 
 const input = "min-h-12 rounded-xl2 border border-line bg-white px-4";
-const errors: Record<string, string> = {
-  customer: "Vérifiez vos coordonnées et acceptez les conditions de location.",
-  period: "Dates ou créneau invalides.",
-  quantity: "Quantités invalides.",
-  empty: "Choisissez au moins un vélo.",
-  past: "Ce créneau est passé ou trop proche de sa fin. Choisissez un autre créneau.",
-  too_long: "La durée maximale de réservation est de 30 jours.",
-  no_bikes: "Plus assez de vélos disponibles sur cette période. Essayez d'autres dates, ou moins de vélos.",
-  no_panniers: "Un accessoire n'est plus disponible en quantité suffisante sur ces dates. Réduisez la quantité ou changez de dates.",
-  rate_limit: "Trop de réservations en cours. Réessayez dans quelques minutes.",
-  conflict: "Un autre client vient de réserver ces vélos. Réessayez.",
-  promo: "Ce code promo n'est pas valable (ou plus valable). Retirez-le pour réserver au prix normal.",
-  gift_card: "Cette carte cadeau n'est pas valable, est épuisée ou a expiré. Vérifiez le code, ou retirez-le.",
-  gift_recipient: "Indiquez le prénom de la personne à qui vous offrez la balade.",
-  not_found: "Hébergement introuvable.",
-  server: "Une erreur est survenue. Réessayez dans un instant.",
-};
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { slug } = await params;
+  const t = bookingDict(await getLocale((await searchParams).lang));
   return slug === SHOP_SLUG
-    ? { title: "Préparez votre balade à vélo – Chez Léon, Savonnières", description: "Une journée à vélo à partager sur la Loire à Vélo, entre Tours et Villandry. Vélos classiques, électriques et tandems : réservez en ligne, retrait à la boutique familiale de Savonnières." }
+    ? {
+        title: t.metaTitle, description: t.metaDescription,
+        alternates: { languages: { fr: "https://reserver.chezleonlocation.com/?lang=fr", en: "https://reserver.chezleonlocation.com/?lang=en" } },
+      }
     : { title: "Louer un vélo – Chez Léon" };
 }
 
@@ -61,6 +50,9 @@ export default async function AccommodationPage({
   const photo = ACCOMMODATION_PHOTOS[slug] ?? DEFAULT_ACCOMMODATION_PHOTO;
   const gallery = ACCOMMODATION_GALLERY[slug] ?? [];
   const counter = isCounter(acc);
+  // Anglais : seulement à la boutique (les hébergements Bike & Stay restent en français pour l'instant).
+  const locale = counter ? await getLocale(sp.lang) : "fr";
+  const t = bookingDict(locale);
 
   // Dates déjà choisies sur chezleonlocation.com (?depart=…&retour=…) : on les reprend.
   const from = [sp.depart, sp.start_date, sp.date].find((d) => isDate(d) && d! >= today) ?? today;
@@ -73,29 +65,29 @@ export default async function AccommodationPage({
 
   return (
     <>
-    <SiteHeader variant={counter ? "shop" : "stay"} />
+    <SiteHeader variant={counter ? "shop" : "stay"} locale={counter ? locale : undefined} />
     <section
       className="bg-sage bg-cover bg-center"
       style={photo ? { backgroundImage: `linear-gradient(180deg, rgba(47,61,25,0.10) 0%, rgba(47,61,25,0.72) 100%), url(${photo})` } : undefined}
     >
       <div className={`mx-auto flex max-w-6xl flex-col justify-end px-6 pb-8 md:pb-12 ${photo ? "pt-28 md:pt-48" : "pt-14 md:pt-24"}`}>
-        <h1 className="text-6xl font-bold leading-[0.95] text-white md:text-8xl">{counter ? "Préparez votre balade" : "Louer un vélo"}</h1>
+        <h1 className="text-6xl font-bold leading-[0.95] text-white md:text-8xl">{counter ? t.heroShop : t.heroStay}</h1>
         <p className="mt-3 max-w-xl text-lg text-white/95">
           {counter
-            ? "Une journée à vélo à partager, en famille, entre amis ou à deux, au départ de notre boutique de Savonnières."
+            ? t.heroShopSub
             : `${acc.name}${acc.city ? `, ${acc.city}` : ""}`}
         </p>
         {counter && (
           <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex w-fit items-center gap-2 rounded-full bg-white/90 px-4 py-1.5 text-sm text-forest backdrop-blur hover:bg-white">
             <span aria-hidden="true" className="tracking-widest text-sage">★★★★★</span>
-            <span><strong>{GOOGLE_RATING.score}</strong> · {GOOGLE_RATING.count} avis Google</span>
+            <span><strong>{GOOGLE_RATING.score}</strong> · {t.googleReviews(GOOGLE_RATING.count)}</span>
           </a>
         )}
       </div>
     </section>
     <main className="mx-auto flex max-w-6xl flex-col gap-10 px-6 py-10">
-      {gallery.length > 0 && <ImageCarousel images={gallery} />}
-      {error && <p role="alert" className="rounded-2xl bg-red-50 p-4 text-red-800">{errors[error] ?? errors.server}</p>}
+      {gallery.length > 0 && <ImageCarousel images={gallery} locale={locale} />}
+      {error && <p role="alert" className="rounded-2xl bg-red-50 p-4 text-red-800">{t.errors[error] ?? t.errors.server}</p>}
 
       <BookingFlow
         action={submit}
@@ -106,6 +98,7 @@ export default async function AccommodationPage({
         initial={initial}
         promoCode={sp.code}
         giftCode={sp.carte}
+        locale={locale}
         types={catalog.types}
         accessories={catalog.accessories}
         rating={counter ? { ...GOOGLE_RATING, url: GOOGLE_REVIEWS_URL } : undefined}
@@ -113,11 +106,11 @@ export default async function AccommodationPage({
       />
 
       {counter && acc.access_instructions && (
-        <p className="rounded-2xl bg-white p-4 text-sm text-charcoal">{acc.access_instructions}</p>
+        <p className="rounded-2xl bg-white p-4 text-sm text-charcoal">{locale === "en" ? "Your bikes will be ready when you arrive, with helmets and locks. Any questions? Call +33 6 44 80 71 89." : acc.access_instructions}</p>
       )}
-      <TodayBanner accommodationId={acc.id} latitude={acc.latitude} longitude={acc.longitude} />
-      <AccommodationReviews accommodationId={acc.id} />
-      <Itineraries slug={slug} latitude={acc.latitude} longitude={acc.longitude} />
+      <TodayBanner accommodationId={acc.id} latitude={acc.latitude} longitude={acc.longitude} locale={locale} />
+      <AccommodationReviews accommodationId={acc.id} locale={locale} />
+      <Itineraries slug={slug} latitude={acc.latitude} longitude={acc.longitude} locale={locale} />
     </main>
     </>
   );

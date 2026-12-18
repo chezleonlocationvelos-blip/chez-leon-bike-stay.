@@ -3,13 +3,14 @@ import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
 import { createSupabaseServiceClient } from "@/lib/supabase/admin";
 import { hashToken } from "@/lib/reservations/token";
-import { euros, formatParis } from "@/lib/format";
 import { declareReturn, simulateDemoPayment, startDepositAuthorization, startRentalPayment } from "./actions";
 import { ReturnCamera } from "@/components/ReturnCamera";
 import { isStripeConfigured } from "@/lib/stripe/client";
 import { Itineraries } from "@/components/Itineraries";
 import { Button } from "@/components/ui/Button";
 import { isCounter } from "@/lib/accommodations";
+import { formatEuros, intlLocale, type Locale } from "@/lib/i18n";
+import { accessoryLabel, bikeLabel, sizeName } from "@/lib/i18n/catalog";
 
 export const metadata = { title: "Ma réservation – Chez Léon", robots: { index: false, follow: false } };
 const ACCESS_OPENS_BEFORE_MS = 60 * 60 * 1000;
@@ -24,10 +25,10 @@ export default async function ReservationPage({
 
   const { data: r } = await db
     .from("reservations")
-    .select(`id, number, status, start_at, end_at, billed_days, total_cents, discount_cents, promo_code, gift_card_cents, gift_recipient, deposit_amount_cents, deposit_status, is_demo,
+    .select(`id, number, status, start_at, end_at, billed_days, total_cents, discount_cents, promo_code, gift_card_cents, gift_recipient, deposit_amount_cents, deposit_status, is_demo, locale,
              accommodations(name, slug, address, city, mode, latitude, longitude, access_hours, access_instructions),
-             reservation_items(quantity, unit_price_cents, frame_size, bike_types(label)),
-             reservation_accessories(quantity, unit_price_cents, accessories(label))`)
+             reservation_items(quantity, unit_price_cents, frame_size, bike_types(label, code)),
+             reservation_accessories(quantity, unit_price_cents, accessories(label, code))`)
     .eq("access_token_hash", hashToken(token))
     .maybeSingle();
   if (!r) notFound();
@@ -45,7 +46,18 @@ export default async function ReservationPage({
   const demo = process.env.NEXT_PUBLIC_DEMO_MODE === "true" && r.is_demo;
   const live = !demo && isStripeConfigured();
   const depositOpensAt = new Date(r.start_at).getTime() - 24 * 3600 * 1000;
-  const errorMessages: Record<string, string> = {
+  // Langue : celle choisie à la réservation (boutique seulement).
+  const locale: Locale = counter && r.locale === "en" ? "en" : "fr";
+  const en = locale === "en";
+  const L = (fr: string, english: string) => (en ? english : fr);
+  const euros = (c: number) => formatEuros(c, locale);
+  const formatParis = (d: string | Date) => new Date(d).toLocaleString(intlLocale(locale), { timeZone: "Europe/Paris", dateStyle: "full", timeStyle: "short" });
+  const errorMessages: Record<string, string> = en ? {
+    too_early: "The deposit can be authorised in the 24 hours before pick-up.",
+    not_payable: "This action is no longer possible for this booking.",
+    total_mismatch: "There was a problem with the amount. Please contact us.",
+    not_found: "Booking not found.",
+  } : {
     too_early: "La caution s'autorise dans les 24 h avant le retrait.",
     not_payable: "Cette action n'est plus possible pour cette réservation.",
     total_mismatch: "Une erreur de montant est survenue. Contactez-nous.",
@@ -54,41 +66,41 @@ export default async function ReservationPage({
 
   return (
     <>
-    <SiteHeader variant={counter ? "shop" : "stay"} />
+    <SiteHeader variant={counter ? "shop" : "stay"} locale={counter ? locale : undefined} />
     <main className="mx-auto flex max-w-3xl flex-col gap-5 p-6">
-      <h1 className="text-5xl font-bold text-forest">Réservation {r.number}</h1>
+      <h1 className="text-5xl font-bold text-forest">{L("Réservation", "Booking")} {r.number}</h1>
 
       <section className="rounded-xl2 bg-white p-4">
         <p className="font-medium">{acc.name}</p>
-        <p>Du {formatParis(r.start_at)}</p>
-        <p>Au {formatParis(r.end_at)}</p>
+        <p>{L("Du", "From")} {formatParis(r.start_at)}</p>
+        <p>{L("Au", "To")} {formatParis(r.end_at)}</p>
       </section>
 
       <section className="rounded-xl2 bg-white p-4">
         <ul className="flex flex-col gap-1">
-          {(r.reservation_items as unknown as { quantity: number; unit_price_cents: number; frame_size: string | null; bike_types: { label: string } }[]).map((i, k) => (
-            <li key={k} className="flex justify-between"><span>{i.quantity} × {bikeLineLabel(i.bike_types.label, i.frame_size)}</span><span>{euros(i.quantity * i.unit_price_cents)}</span></li>
+          {(r.reservation_items as unknown as { quantity: number; unit_price_cents: number; frame_size: string | null; bike_types: { label: string; code: string } }[]).map((i, k) => (
+            <li key={k} className="flex justify-between"><span>{i.quantity} × {en ? `${bikeLabel(i.bike_types.code, i.bike_types.label, "en")}${i.frame_size ? ` (size ${sizeName(i.frame_size, "en")})` : ""}` : bikeLineLabel(i.bike_types.label, i.frame_size)}</span><span>{euros(i.quantity * i.unit_price_cents)}</span></li>
           ))}
-          {(r.reservation_accessories as unknown as { quantity: number; unit_price_cents: number; accessories: { label: string } }[]).map((i, k) => (
-            <li key={`a${k}`} className="flex justify-between"><span>{i.quantity} × {i.accessories.label}</span><span>{euros(i.quantity * i.unit_price_cents)}</span></li>
+          {(r.reservation_accessories as unknown as { quantity: number; unit_price_cents: number; accessories: { label: string; code: string } }[]).map((i, k) => (
+            <li key={`a${k}`} className="flex justify-between"><span>{i.quantity} × {accessoryLabel(i.accessories.code, i.accessories.label, locale)}</span><span>{euros(i.quantity * i.unit_price_cents)}</span></li>
           ))}
           {(r.discount_cents ?? 0) > 0 && (
             <li className="flex justify-between text-forest"><span>Code {r.promo_code}</span><span>−{euros(r.discount_cents)}</span></li>
           )}
           {(r.gift_card_cents ?? 0) > 0 && (
-            <li className="flex justify-between text-forest"><span>Carte cadeau</span><span>−{euros(r.gift_card_cents)}</span></li>
+            <li className="flex justify-between text-forest"><span>{L("Carte cadeau", "Gift card")}</span><span>−{euros(r.gift_card_cents)}</span></li>
           )}
           <li className="flex justify-between border-t border-line pt-2 font-semibold"><span>Total</span><span>{euros(r.total_cents)}</span></li>
-          <li className="flex justify-between text-sm"><span>Caution (empreinte bancaire, non débitée)</span><span>{euros(r.deposit_amount_cents)}</span></li>
+          <li className="flex justify-between text-sm"><span>{L("Caution (empreinte bancaire, non débitée)", "Deposit (card pre-authorisation, not charged)")}</span><span>{euros(r.deposit_amount_cents)}</span></li>
         </ul>
       </section>
 
       {errorParam && errorMessages[errorParam] && <p role="alert" className="rounded-xl2 bg-red-50 p-3 text-red-800">{errorMessages[errorParam]}</p>}
-      {(paid || depositParam) && !(r.status === "ready" || depositOk) && <p role="status" className="rounded-xl2 bg-sage/30 p-3">Merci ! Nous confirmons votre opération avec la banque, rechargez cette page dans un instant.</p>}
+      {(paid || depositParam) && !(r.status === "ready" || depositOk) && <p role="status" className="rounded-xl2 bg-sage/30 p-3">{L("Merci ! Nous confirmons votre opération avec la banque, rechargez cette page dans un instant.", "Thank you! We’re confirming with your bank: reload this page in a moment.")}</p>}
 
       {r.status === "pending_payment" && (
         <section className="flex flex-col gap-3 rounded-xl2 bg-accent/30 p-4">
-          <p>Vos vélos sont bloqués quelques minutes. Finalisez le paiement pour confirmer.</p>
+          <p>{L("Vos vélos sont bloqués quelques minutes. Finalisez le paiement pour confirmer.", "Your bikes are held for a few minutes. Complete the payment to confirm.")}</p>
           {demo ? (
             <form action={simulateDemoPayment.bind(null, token)}>
               <p className="mb-2 text-sm font-semibold">MODE DÉMONSTRATION : aucun vrai paiement ni caution.</p>
@@ -96,43 +108,45 @@ export default async function ReservationPage({
             </form>
           ) : live ? (
             <form action={startRentalPayment.bind(null, token)}>
-              <Button type="submit">Payer {euros(r.total_cents)} par carte</Button>
+              <Button type="submit">{en ? `Pay ${euros(r.total_cents)} by card` : `Payer ${euros(r.total_cents)} par carte`}</Button>
             </form>
           ) : (
-            <p className="text-sm">Le paiement en ligne sera disponible prochainement.</p>
+            <p className="text-sm">{L("Le paiement en ligne sera disponible prochainement.", "Online payment will be available soon.")}</p>
           )}
         </section>
       )}
 
       {r.gift_recipient && ["confirmed", "ready", "in_progress"].includes(r.status) && (
         <section className="flex flex-col gap-2 rounded-xl2 bg-accent/30 p-4">
-          <h2 className="text-lg font-semibold">C&apos;est un cadeau pour {r.gift_recipient}</h2>
-          <p className="text-sm">La carte cadeau à imprimer reprend la date et les vélos. Glissez-la sous le sapin !</p>
-          <a href={`/r/${token}/carte`} className="w-fit rounded-full bg-accent px-5 py-2.5 font-button font-bold text-charcoal">Imprimer la carte cadeau</a>
+          <h2 className="text-lg font-semibold">{en ? `It’s a gift for ${r.gift_recipient}` : `C’est un cadeau pour ${r.gift_recipient}`}</h2>
+          <p className="text-sm">{L("La carte cadeau à imprimer reprend la date et les vélos. Glissez-la sous le sapin !", "The printable gift card shows the date and the bikes. Pop it under the tree!")}</p>
+          <a href={`/r/${token}/carte`} className="w-fit rounded-full bg-accent px-5 py-2.5 font-button font-bold text-charcoal">{L("Imprimer la carte cadeau", "Print the gift card")}</a>
         </section>
       )}
 
-      {r.status === "cancelled" && <p role="alert" className="rounded-xl2 bg-red-50 p-3 text-red-800">Cette réservation a expiré faute de paiement. Vous pouvez refaire une réservation.</p>}
+      {r.status === "cancelled" && <p role="alert" className="rounded-xl2 bg-red-50 p-3 text-red-800">{L("Cette réservation a expiré faute de paiement. Vous pouvez refaire une réservation.", "This booking expired because it wasn’t paid. You can make a new booking.")}</p>}
 
       {live && ["confirmed"].includes(r.status) && !depositOk && (
         <section className="flex flex-col gap-3 rounded-xl2 bg-accent/30 p-4">
-          <h2 className="text-lg font-semibold">Caution : {euros(r.deposit_amount_cents)}</h2>
-          <p className="text-sm">Il s'agit d'une empreinte bancaire : rien n'est débité, et elle est libérée à la restitution du matériel en bon état.</p>
+          <h2 className="text-lg font-semibold">{en ? "Deposit:" : "Caution :"} {euros(r.deposit_amount_cents)}</h2>
+          <p className="text-sm">{L("Il s’agit d’une empreinte bancaire : rien n’est débité, et elle est libérée à la restitution du matériel en bon état.", "This is a card pre-authorisation: nothing is charged, and it is released when the equipment is returned in good condition.")}</p>
           {Date.now() >= depositOpensAt ? (
-            <form action={startDepositAuthorization.bind(null, token)}><Button type="submit">Autoriser la caution</Button></form>
+            <form action={startDepositAuthorization.bind(null, token)}><Button type="submit">{L("Autoriser la caution", "Authorise the deposit")}</Button></form>
           ) : (
-            <p>Vous pourrez l'autoriser à partir du {formatParis(new Date(depositOpensAt))}. {counter ? "Autorisez-la avant de venir à la boutique : le retrait sera plus rapide." : "C'est elle qui débloque l'affichage du code d'accès."}</p>
+            <p>{en ? `You can authorise it from ${formatParis(new Date(depositOpensAt))}. Do it before coming to the shop: pick-up will be quicker.` : `Vous pourrez l’autoriser à partir du ${formatParis(new Date(depositOpensAt))}. ${counter ? "Autorisez-la avant de venir à la boutique : le retrait sera plus rapide." : "C’est elle qui débloque l’affichage du code d’accès."}`}</p>
           )}
         </section>
       )}
 
       {counter && ["confirmed", "ready", "in_progress"].includes(r.status) && (
         <section className="flex flex-col gap-2 rounded-xl2 bg-white p-4">
-          <h2 className="text-lg font-semibold">Retrait à la boutique</h2>
+          <h2 className="text-lg font-semibold">{L("Retrait à la boutique", "Pick-up at the shop")}</h2>
           {acc.address && <p>{acc.address}{acc.city ? `, ${acc.city}` : ""}</p>}
-          {acc.access_hours && <p>Horaires : {acc.access_hours}</p>}
-          {acc.access_instructions && <p>{acc.access_instructions}</p>}
-          <p>Présentez simplement votre numéro de réservation <strong>{r.number}</strong>. Retour des vélos à la boutique au plus tard le {formatParis(r.end_at)}.</p>
+          {acc.access_hours && !en && <p>Horaires : {acc.access_hours}</p>}
+          {acc.access_instructions && <p>{en ? "Your bikes will be ready when you arrive, with helmets and locks. Any questions? Call +33 6 44 80 71 89." : acc.access_instructions}</p>}
+          {en
+            ? <p>Just give your booking number <strong>{r.number}</strong>. Please bring the bikes back to the shop by {formatParis(r.end_at)}.</p>
+            : <p>Présentez simplement votre numéro de réservation <strong>{r.number}</strong>. Retour des vélos à la boutique au plus tard le {formatParis(r.end_at)}.</p>}
         </section>
       )}
       {!counter && (r.status === "confirmed" || r.status === "ready") && (
@@ -165,7 +179,7 @@ export default async function ReservationPage({
         </section>
       )}
     {!["draft", "pending_payment", "cancelled"].includes(r.status) && (
-        <Itineraries slug={acc.slug} latitude={acc.latitude} longitude={acc.longitude} unlocked />
+        <Itineraries slug={acc.slug} latitude={acc.latitude} longitude={acc.longitude} unlocked locale={locale} />
       )}
     </main>
     </>

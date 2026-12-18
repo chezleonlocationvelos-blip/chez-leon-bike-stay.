@@ -34,6 +34,8 @@ type Args = {
   giftCode?: string;
   /** Balade offerte : prénom de la personne qui la reçoit (une carte à imprimer est envoyée). */
   giftRecipient?: string;
+  /** Langue du client, pour les e-mails et la page de réservation. */
+  locale?: "fr" | "en";
 };
 
 export async function createReservation(a: Args): Promise<CreateResult> {
@@ -170,6 +172,7 @@ export async function createReservation(a: Args): Promise<CreateResult> {
     ...(promo ? { discount_cents: discount, promo_code: promo.code } : {}),
     ...(gift ? { gift_card_id: gift.id, gift_card_cents: giftCents } : {}),
     ...(a.giftRecipient ? { gift_recipient: a.giftRecipient } : {}),
+    ...(a.locale === "en" ? { locale: "en" } : {}),
   };
   if (Object.keys(extra).length > 0 && typeof reservationId === "string") {
     const { error: e2 } = await db.from("reservations").update(extra).eq("id", reservationId);

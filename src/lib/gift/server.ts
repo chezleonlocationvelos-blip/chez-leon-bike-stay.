@@ -3,7 +3,7 @@ import { randomBytes } from "crypto";
 import { createSupabaseServiceClient } from "@/lib/supabase/admin";
 import { shopUrl } from "@/lib/accommodations";
 import { sendEmail } from "@/lib/email/send";
-import { giftCardEmail, ownerGiftCardEmail } from "@/lib/email/templates";
+import { giftCardEmail, giftCardEmailEn, ownerGiftCardEmail } from "@/lib/email/templates";
 import { GIFT_VALIDITY_DAYS, giftCodeFrom, normalizeGiftCode } from "./index";
 
 export type GiftCard = { id: string; code: string; balance_cents: number; expires_at: string | null };
@@ -49,13 +49,15 @@ export async function sendGiftCardEmail(id: string): Promise<void> {
     .eq("id", id).eq("status", "paid").is("email_sent_at", null).select("*");
   const g = claimed?.[0];
   if (!g) return;
+  const en = g.locale === "en";
+  const label = (l: string) => new Date(g.expires_at).toLocaleDateString(l, { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" });
   const d = {
     buyerFirstName: g.buyer_first_name, recipient: g.recipient_name, amountCents: g.amount_cents, code: g.code,
-    expiresLabel: new Date(g.expires_at).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" }),
+    expiresLabel: label("fr-FR"),
     link: `${shopUrl()}/carte/${g.public_token}`,
   };
   try {
-    const res = await sendEmail(g.buyer_email, giftCardEmail(d));
+    const res = await sendEmail(g.buyer_email, en ? giftCardEmailEn({ ...d, expiresLabel: label("en-GB") }) : giftCardEmail(d));
     if (res === "skipped") await db.from("gift_cards").update({ email_sent_at: null }).eq("id", id);
   } catch (e) {
     await db.from("gift_cards").update({ email_sent_at: null }).eq("id", id);

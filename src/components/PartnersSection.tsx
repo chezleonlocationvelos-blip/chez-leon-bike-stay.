@@ -1,5 +1,5 @@
 import { createSupabaseServiceClient } from "@/lib/supabase/admin";
-import { ACCOMMODATION_PHOTOS } from "@/lib/photos";
+import { ACCOMMODATION_PHOTOS, DEFAULT_ACCOMMODATION_PHOTO } from "@/lib/photos";
 import { PartnersMap, type MapPoint } from "./PartnersMap";
 
 type Acc = { id: string; slug: string; name: string; type: string; city: string | null; latitude: number | null; longitude: number | null };
@@ -11,7 +11,8 @@ export async function PartnersSection() {
     db.from("accommodations").select("id, slug, name, type, city, latitude, longitude").eq("is_active", true).neq("mode", "counter").order("name"),
     db.from("bikes").select("accommodation_id, status, bike_types(code)").not("accommodation_id", "is", null).not("status", "in", "(retired,stolen)"),
   ]);
-  const list = (accs ?? []) as unknown as Acc[];
+  // Les hébergements de démonstration restent accessibles par leur lien, mais ne sont pas listés publiquement.
+  const list = ((accs ?? []) as unknown as Acc[]).filter((a) => !a.slug.startsWith("demo-"));
   if (list.length === 0) return null;
 
   const counts = new Map<string, { electric: number; classic: number }>();
@@ -27,23 +28,19 @@ export async function PartnersSection() {
 
   return (
     <section id="hebergements" className="scroll-mt-24">
-      <h2 className="mb-3 font-display text-4xl font-bold text-forest">Où louer un vélo</h2>
+      <h2 className="mb-3 font-display text-5xl font-bold text-forest md:text-6xl">Où louer un vélo</h2>
       <p className="mb-3 text-sm">Choisissez un hébergement partenaire pour réserver votre vélo en quelques minutes.</p>
       <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
       {points.length > 0 && <div className="lg:sticky lg:top-6"><PartnersMap points={points} /></div>}
       <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:mt-0 lg:grid-cols-1">
         {list.map((a) => {
           const c = counts.get(a.id) ?? { electric: 0, classic: 0 };
-          const photo = ACCOMMODATION_PHOTOS[a.slug];
+          const photo = ACCOMMODATION_PHOTOS[a.slug] ?? DEFAULT_ACCOMMODATION_PHOTO;
           return (
             <li key={a.id}>
               <a href={`/h/${a.slug}`} className="block overflow-hidden rounded-xl2 border border-line bg-white transition hover:shadow-md">
-                {photo ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={photo} alt={a.name} className="h-40 w-full object-cover" />
-                ) : (
-                  <div aria-hidden="true" className="flex h-24 items-center justify-center bg-sage/30 font-display text-3xl font-bold text-forest">{a.city ?? a.name}</div>
-                )}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={photo} alt={a.name} className="h-44 w-full object-cover" />
                 <div className="p-4">
                   <p className="font-bold text-forest">{a.name}</p>
                   <p className="text-sm">{a.type}{a.city ? ` · ${a.city}` : ""}</p>

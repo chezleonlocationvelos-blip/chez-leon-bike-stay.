@@ -8,7 +8,7 @@ export function Button({
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
   const base =
-    "inline-flex min-h-12 items-center justify-center rounded-xl2 px-6 font-button text-base font-bold transition disabled:opacity-50";
+    "inline-flex min-h-12 items-center justify-center rounded-pill px-6 font-button text-base font-bold transition disabled:opacity-50";
   const styles =
     variant === "primary"
       ? "border border-forest/30 bg-accent text-charcoal hover:bg-[#dfc89f]"

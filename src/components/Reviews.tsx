@@ -23,7 +23,7 @@ export function Reviews() {
   return (
     <section id="avis" className="scroll-mt-24">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-        <h2 className="font-display text-4xl font-bold text-forest">Ils ont roulé avec nous</h2>
+        <h2 className="font-display text-5xl font-bold text-forest md:text-6xl">Ils ont roulé avec nous</h2>
         <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" className="text-sm text-forest underline">
           <span aria-hidden="true">★★★★★</span> 5,0 · 60 avis Google
         </a>

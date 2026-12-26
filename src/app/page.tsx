@@ -36,7 +36,7 @@ export default function Home() {
         <PartnersSection />
 
         <section id="comment" className="scroll-mt-24">
-          <h2 className="mb-3 font-display text-4xl font-bold text-forest">Comment ça marche</h2>
+          <h2 className="mb-3 font-display text-5xl font-bold text-forest md:text-6xl">Comment ça marche</h2>
           <ol className="grid gap-3 md:grid-cols-3">
             {steps.map((s) => (
               <li key={s.n} className="flex gap-4 rounded-xl2 border border-line bg-white p-4 md:flex-col">
@@ -66,10 +66,27 @@ export default function Home() {
 
         </div>
 
+        <section className="grid items-center gap-6 md:grid-cols-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/photos/famille/chez-leon-balade-famille.jpg" alt="Deux cyclistes sur la Loire à Vélo, l'une d'elles fait un grand coucou" className="h-72 w-full rounded-xl2 object-cover md:h-96" />
+          <div>
+            <h2 className="font-display text-5xl font-bold text-forest md:text-6xl">Un accueil de famille</h2>
+            <p className="mt-3">
+              Chez Léon, c'est Antoine, qui a lancé l'aventure à 19 ans dans le garage de ses grands-parents, à Savonnières.
+              Ici, on prépare les vélos avec soin et on aime que vous repartiez avec le sourire.
+            </p>
+            <div className="mt-4 flex items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/snookie/snookie.png" alt="Snookie, la mascotte de Chez Léon, dans un panier de vélo" width={72} height={72} className="h-[72px] w-[72px] object-contain" />
+              <p className="text-sm">Et Snookie, notre mascotte, veille sur les balades.</p>
+            </div>
+          </div>
+        </section>
+
         <Reviews />
 
         <section id="hebergeurs" className="scroll-mt-24 rounded-xl2 bg-accent p-5 text-charcoal">
-          <h2 className="font-display text-4xl font-bold">Vous accueillez des voyageurs ?</h2>
+          <h2 className="font-display text-5xl font-bold md:text-6xl">Vous accueillez des voyageurs ?</h2>
           <p className="mt-2 text-sm">
             Campings, gîtes, hôtels, chambres d'hôtes : proposez des vélos à vos clients sans rien gérer, ni réservation, ni encaissement.
             Votre établissement a sa propre page et son QR code.
@@ -81,17 +98,35 @@ export default function Home() {
         </section>
 
         <section className="flex flex-col gap-3">
-          <a href="https://chezleonlocation.com" className="inline-flex min-h-12 items-center justify-center rounded-xl2 border border-forest/30 bg-accent px-6 font-button font-bold text-charcoal hover:bg-[#dfc89f]">
+          <a href="https://chezleonlocation.com" className="inline-flex min-h-12 items-center justify-center rounded-pill border border-forest/30 bg-accent px-6 font-button font-bold text-charcoal hover:bg-[#dfc89f]">
             Découvrir Chez Léon
           </a>
         </section>
 
-        <footer className="flex flex-wrap gap-x-4 gap-y-2 border-t border-line pt-4 text-sm">
-          <a className="underline" href="/conditions">Conditions de location</a>
-          <a className="underline" href="/confidentialite">Confidentialité</a>
-          <a className="underline" href="/mentions-legales">Mentions légales</a>
-          <a className="underline" href="/login">Espace hébergeur et administration</a>
-          <a className="underline" href="/demo">Démonstration</a>
+        <footer className="mt-4 rounded-xl2 bg-forest p-6 text-white">
+          <div className="grid gap-6 md:grid-cols-3">
+            <div>
+              <p className="font-display text-4xl font-bold">Chez Léon</p>
+              <p className="mt-1 text-sm">Location de vélos à Savonnières, sur la Loire à Vélo.</p>
+              <p className="mt-3 text-sm"><span aria-hidden="true">★★★★★</span> 5,0 · <a className="underline" href="https://www.google.com/maps/search/Chez+L%C3%A9on+location+v%C3%A9los+Savonni%C3%A8res" target="_blank" rel="noopener noreferrer">60 avis Google</a></p>
+              <p className="mt-2 inline-block rounded-pill border border-white/60 px-3 py-1 text-sm">Accueil Vélo</p>
+            </div>
+            <div className="text-sm">
+              <p className="font-bold">Nous contacter</p>
+              <p className="mt-1"><a className="underline" href="mailto:chezleonlocationvelos@gmail.com">chezleonlocationvelos@gmail.com</a></p>
+              <p><a className="underline" href="tel:+33644807189">06 44 80 71 89</a></p>
+              <p className="mt-2">Suivez-nous :</p>
+              <p><a className="underline" href="https://www.instagram.com/chezleon_locationvelos" target="_blank" rel="noopener noreferrer">Instagram</a>{" · "}<a className="underline" href="https://www.tiktok.com/@chezleon_off" target="_blank" rel="noopener noreferrer">TikTok</a></p>
+            </div>
+            <ul className="flex flex-col gap-1 text-sm">
+              <li><a className="underline" href="/conditions">Conditions de location</a></li>
+              <li><a className="underline" href="/confidentialite">Confidentialité</a></li>
+              <li><a className="underline" href="/mentions-legales">Mentions légales</a></li>
+              <li><a className="underline" href="/login">Espace hébergeur et administration</a></li>
+              <li><a className="underline" href="/demo">Démonstration</a></li>
+            </ul>
+          </div>
+          <p className="mt-6 text-xs text-white/80">© 2026 Chez Léon</p>
         </footer>
       </main>
     </>

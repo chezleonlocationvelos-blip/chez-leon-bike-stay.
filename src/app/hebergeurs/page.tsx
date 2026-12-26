@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
+import { PageHero } from "@/components/PageHero";
+import { SiteFooter } from "@/components/SiteFooter";
 import HostSimulator from "@/components/partner/HostSimulator";
 
 export const metadata: Metadata = {
@@ -27,28 +29,18 @@ const FAQ: [string, string][] = [
 export default function Hebergeurs() {
   return (
     <>
-      <div className="mx-auto max-w-none"><SiteHeader /></div>
+      <SiteHeader />
+      <PageHero eyebrow="Pour les hébergeurs" title="Proposez des vélos à vos clients">
+        Sur la Loire à Vélo, vos hôtes cherchent un vélo. Avec Chez Léon Bike &amp; Stay, vous leur en proposez sans acheter de matériel, sans abonnement et sans encaisser : ils réservent et paient en ligne, et vous touchez une commission sur chaque location.
+      </PageHero>
       <main className="mx-auto flex max-w-none flex-col gap-10 p-6 md:px-12">
-        <figure className="overflow-hidden rounded-xl2">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/photos/velos-chez-leon.jpg" alt="Deux vélos Chez Léon posés contre un muret en pierre, au bord d'un canal en Touraine" width={1400} height={783} className="h-56 w-full object-cover sm:h-72" />
-        </figure>
-
-        <header>
-          <p className="mb-2 text-sm font-bold uppercase tracking-wide text-forest">Pour les hébergeurs</p>
-          <h1 className="text-5xl font-bold text-forest md:text-6xl">Proposez des vélos à vos clients</h1>
-          <p className="mt-3 max-w-2xl text-lg">
-            Sur la Loire à Vélo, vos hôtes cherchent un vélo. Avec Chez Léon Bike &amp; Stay, vous leur en proposez sans acheter de matériel, sans abonnement
-            et sans encaisser : ils réservent et paient en ligne, et vous touchez une commission sur chaque location.
-          </p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Link href="/demo/partner" className="inline-flex min-h-12 items-center justify-center rounded-pill bg-forest px-6 font-button font-bold text-white hover:bg-forest/90">Voir l&apos;espace hébergeur</Link>
-            <a href="#simulateur" className="inline-flex min-h-12 items-center justify-center rounded-pill border border-forest/30 bg-accent px-6 font-button font-bold text-charcoal hover:bg-[#dfc89f]">Estimer mes revenus</a>
-          </div>
-        </header>
+        <div className="flex flex-wrap gap-3">
+          <Link href="/demo/partner" className="inline-flex min-h-12 items-center justify-center rounded-pill border border-forest/30 bg-accent px-6 font-button font-bold text-charcoal hover:bg-[#dfc89f]">Voir l&apos;espace hébergeur</Link>
+          <a href="#simulateur" className="inline-flex min-h-12 items-center justify-center rounded-pill border border-forest bg-white px-6 font-button font-bold text-forest hover:bg-sage/20">Estimer mes revenus</a>
+        </div>
 
         <section aria-labelledby="comment" className="flex flex-col gap-4">
-          <h2 id="comment" className="font-display text-4xl font-bold text-forest">Comment ça marche</h2>
+          <h2 id="comment" className="font-display text-5xl font-bold text-forest md:text-6xl">Comment ça marche</h2>
           <ol className="flex flex-col gap-3">
             {STEPS.map(([title, text], i) => (
               <li key={title} className="flex items-center gap-3 rounded-xl2 border border-line bg-white p-4">
@@ -60,7 +52,7 @@ export default function Hebergeurs() {
         </section>
 
         <section aria-labelledby="formules" className="flex flex-col gap-4">
-          <h2 id="formules" className="font-display text-4xl font-bold text-forest">Deux formules</h2>
+          <h2 id="formules" className="font-display text-5xl font-bold text-forest md:text-6xl">Deux formules</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-xl2 border border-line bg-white p-5">
               <p className="text-sm font-bold uppercase tracking-wide text-forest">Gratuite</p>
@@ -83,12 +75,12 @@ export default function Hebergeurs() {
         </section>
 
         <section id="simulateur" aria-labelledby="simu" className="scroll-mt-24 flex flex-col gap-4">
-          <h2 id="simu" className="font-display text-4xl font-bold text-forest">Estimez ce que cela peut rapporter</h2>
+          <h2 id="simu" className="font-display text-5xl font-bold text-forest md:text-6xl">Estimez ce que cela peut rapporter</h2>
           <HostSimulator />
         </section>
 
         <section aria-labelledby="demos" className="flex flex-col gap-4">
-          <h2 id="demos" className="font-display text-4xl font-bold text-forest">Découvrez-le vous-même</h2>
+          <h2 id="demos" className="font-display text-5xl font-bold text-forest md:text-6xl">Découvrez-le vous-même</h2>
           <p>Des démonstrations avec des données fictives, sans mot de passe : vous ne pouvez rien casser.</p>
           <div className="grid gap-3 sm:grid-cols-3">
             <Link href="/demo/partner" className="rounded-xl2 border border-line bg-white p-5 hover:bg-sage/20">
@@ -107,7 +99,7 @@ export default function Hebergeurs() {
         </section>
 
         <section aria-labelledby="faq" className="flex flex-col gap-3">
-          <h2 id="faq" className="font-display text-4xl font-bold text-forest">Vos questions</h2>
+          <h2 id="faq" className="font-display text-5xl font-bold text-forest md:text-6xl">Vos questions</h2>
           {FAQ.map(([q, a]) => (
             <details key={q} className="rounded-xl2 border border-line bg-white p-4">
               <summary className="cursor-pointer font-medium text-forest">{q}</summary>
@@ -129,6 +121,7 @@ export default function Hebergeurs() {
             <p className="mt-1 text-sm">Antoine, Chez Léon – location de vélos à Savonnières.</p>
           </div>
         </section>
+        <SiteFooter />
       </main>
     </>
   );

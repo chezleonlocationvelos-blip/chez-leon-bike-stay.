@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
+import { PageHero } from "@/components/PageHero";
+import { SiteFooter } from "@/components/SiteFooter";
 
 export const metadata: Metadata = {
   title: "Guide de prise en main – Chez Léon Bike & Stay",
@@ -47,25 +49,13 @@ const NOT_HOST = [
 export default function GuideHebergeur() {
   return (
     <>
-      <div className="mx-auto max-w-none"><SiteHeader /></div>
+      <SiteHeader />
+      <PageHero eyebrow="Guide de prise en main" title="Chez Léon Bike & Stay" image="/photos/velos-chez-leon.jpg">
+        Un service de location de vélos pour vos hôtes, sur la Loire à Vélo. Vous affichez un QR code, vos clients réservent et paient en ligne, vous leur remettez les vélos à l&apos;arrivée, et vous touchez une commission sur chaque location. Formule gratuite : aucun abonnement, aucun achat de matériel.
+      </PageHero>
       <main className="mx-auto flex max-w-none flex-col gap-10 p-6 md:px-12">
-        <figure className="overflow-hidden rounded-xl2">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/photos/velos-chez-leon.jpg" alt="Deux vélos électriques Chez Léon posés contre un muret en pierre, au bord d'un canal en Touraine" width={1400} height={783} className="h-56 w-full object-cover sm:h-72" />
-        </figure>
-
-        <header>
-          <p className="mb-2 text-sm font-bold uppercase tracking-wide text-forest">Guide de prise en main</p>
-          <h1 className="text-5xl font-bold text-forest md:text-6xl">Chez Léon Bike &amp; Stay</h1>
-          <p className="mt-3 max-w-2xl text-lg">
-            Un service de location de vélos pour vos hôtes, sur la Loire à Vélo. Vous affichez un QR code, vos clients réservent et paient en ligne,
-            vous leur remettez les vélos à l&apos;arrivée, et vous touchez une commission sur chaque location. C&apos;est la formule gratuite : aucun abonnement,
-            aucun achat de matériel. Voici comment ça marche, en quelques minutes.
-          </p>
-        </header>
-
         <section aria-labelledby="client" className="flex flex-col gap-4">
-          <h2 id="client" className="font-display text-4xl font-bold text-forest">Le parcours de vos hôtes</h2>
+          <h2 id="client" className="font-display text-5xl font-bold text-forest md:text-6xl">Le parcours de vos hôtes</h2>
           <ol className="flex flex-col gap-3">
             {CLIENT_STEPS.map(([icon, title, text], i) => (
               <li key={title} className="flex items-center gap-3 rounded-xl2 border border-line bg-white p-4">
@@ -78,7 +68,7 @@ export default function GuideHebergeur() {
         </section>
 
         <section aria-labelledby="hote" className="flex flex-col gap-4">
-          <h2 id="hote" className="font-display text-4xl font-bold text-forest">Votre espace hébergeur</h2>
+          <h2 id="hote" className="font-display text-5xl font-bold text-forest md:text-6xl">Votre espace hébergeur</h2>
           <p>Vous y trouvez, en un coup d&apos;œil :</p>
           <ul className="grid gap-3 sm:grid-cols-2">
             {HOST_ITEMS.map(([title, text]) => (
@@ -108,7 +98,7 @@ export default function GuideHebergeur() {
         </section>
 
         <section aria-labelledby="voir" className="flex flex-col gap-4">
-          <h2 id="voir" className="font-display text-4xl font-bold text-forest">Découvrez-le vous-même</h2>
+          <h2 id="voir" className="font-display text-5xl font-bold text-forest md:text-6xl">Découvrez-le vous-même</h2>
           <p>Deux démonstrations, sans mot de passe et avec des données fictives : vous ne pouvez rien casser.</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <Link href="/demo/partner" className="rounded-xl2 border border-line bg-white p-5 hover:bg-sage/20">
@@ -140,6 +130,7 @@ export default function GuideHebergeur() {
           <img src="/photos/savonnieres.jpg" alt="Panneau de la commune de Savonnières, au bord d'un chemin de campagne, là où Chez Léon est installé" width={1200} height={800} loading="lazy" className="h-48 w-full object-cover sm:h-64" />
           <figcaption className="bg-white p-3 text-center text-sm text-charcoal/70">Savonnières, en Touraine : là où Chez Léon est installé.</figcaption>
         </figure>
+        <SiteFooter />
       </main>
     </>
   );

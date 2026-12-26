@@ -476,7 +476,7 @@ export function BookingFlow(p: Props) {
 
       {/* Barre fixe sur téléphone */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 px-4 py-3 backdrop-blur lg:hidden" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
+        <div className="mx-auto flex max-w-none items-center justify-between gap-3">
           <div className="min-w-0 leading-tight">
             <div className="font-bold text-forest">{quote ? euros(toPay) : bikesCount === 0 ? t.chooseBikes : "…"}</div>
             <div className="truncate text-xs text-charcoal/70">{periodLabel}</div>

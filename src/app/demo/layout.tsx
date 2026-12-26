@@ -10,11 +10,11 @@ export default function DemoLayout({ children }: { children: React.ReactNode }) 
       <div role="status" className="bg-accent px-4 py-2 text-center text-sm font-medium text-charcoal">
         Mode démonstration : données fictives, rien n'est enregistré.
       </div>
-      <div className="mx-auto flex max-w-5xl items-center justify-between">
+      <div className="mx-auto flex max-w-none items-center justify-between">
         <SiteHeader />
         <Link href="/demo" className="px-6 pt-3 text-sm underline">Changer d'espace</Link>
       </div>
-      <div className="mx-auto max-w-5xl p-6">{children}</div>
+      <div className="mx-auto max-w-none p-6 md:px-12">{children}</div>
     </>
   );
 }

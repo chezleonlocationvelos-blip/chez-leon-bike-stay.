@@ -40,7 +40,7 @@ export default async function DemoYourte() {
   const qr = await QRCode.toDataURL(`https://bike.chezleonlocation.com/h/${SLUG}`, { width: 320, margin: 2, errorCorrectionLevel: "M" });
 
   return (
-    <section className="flex max-w-3xl flex-col gap-6">
+    <section className="flex max-w-none flex-col gap-6">
       <div
         className="rounded-xl2 bg-forest p-6 text-white"
         style={photo ? { backgroundImage: `linear-gradient(180deg, rgba(47,61,25,0.35) 0%, rgba(47,61,25,0.85) 100%), url(${photo})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}

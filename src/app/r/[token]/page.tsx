@@ -69,7 +69,7 @@ export default async function ReservationPage({
   return (
     <>
     <SiteHeader variant={counter ? "shop" : "stay"} locale={counter ? locale : undefined} />
-    <main className="mx-auto flex max-w-3xl flex-col gap-5 p-6">
+    <main className="mx-auto flex max-w-none flex-col gap-5 p-6 md:px-12">
       <h1 className="text-5xl font-bold text-forest">{L("Réservation", "Booking")} {r.number}</h1>
 
       <section className="rounded-xl2 bg-white p-4">

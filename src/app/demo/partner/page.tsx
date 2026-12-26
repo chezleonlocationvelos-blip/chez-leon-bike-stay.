@@ -12,7 +12,7 @@ export default async function DemoPartner() {
   const qr = await QRCode.toDataURL("https://bike.chezleonlocation.com/h/demo-camping-cher", { width: 320, margin: 2, errorCorrectionLevel: "M" });
 
   return (
-    <section className="flex max-w-3xl flex-col gap-6">
+    <section className="flex max-w-none flex-col gap-6">
       <div>
         <p className="mb-2 text-sm font-bold uppercase tracking-wide text-forest">Espace hébergeur</p>
         <h1 className="text-5xl font-bold text-forest">Espace partenaire</h1>

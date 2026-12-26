@@ -47,8 +47,8 @@ const NOT_HOST = [
 export default function GuideHebergeur() {
   return (
     <>
-      <div className="mx-auto max-w-5xl"><SiteHeader /></div>
-      <main className="mx-auto flex max-w-3xl flex-col gap-10 p-6">
+      <div className="mx-auto max-w-none"><SiteHeader /></div>
+      <main className="mx-auto flex max-w-none flex-col gap-10 p-6 md:px-12">
         <figure className="overflow-hidden rounded-xl2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/photos/velos-chez-leon.jpg" alt="Deux vélos électriques Chez Léon posés contre un muret en pierre, au bord d'un canal en Touraine" width={1400} height={783} className="h-56 w-full object-cover sm:h-72" />

@@ -70,7 +70,7 @@ export default async function AccommodationPage({
       className="bg-sage bg-cover bg-center"
       style={photo ? { backgroundImage: `linear-gradient(180deg, rgba(47,61,25,0.10) 0%, rgba(47,61,25,0.72) 100%), url(${photo})` } : undefined}
     >
-      <div className={`mx-auto flex max-w-6xl flex-col justify-end px-6 pb-8 md:pb-12 ${photo ? "pt-28 md:pt-48" : "pt-14 md:pt-24"}`}>
+      <div className={`mx-auto flex max-w-none flex-col justify-end px-6 md:px-12 pb-8 md:pb-12 ${photo ? "pt-28 md:pt-48" : "pt-14 md:pt-24"}`}>
         <h1 className="text-6xl font-bold leading-[0.95] text-white md:text-8xl">{counter ? t.heroShop : t.heroStay}</h1>
         <p className="mt-3 max-w-xl text-lg text-white/95">
           {counter
@@ -85,7 +85,7 @@ export default async function AccommodationPage({
         )}
       </div>
     </section>
-    <main className="mx-auto flex max-w-6xl flex-col gap-10 px-6 py-10">
+    <main className="mx-auto flex max-w-none flex-col gap-10 px-6 md:px-12 py-10">
       {gallery.length > 0 && <ImageCarousel images={gallery} locale={locale} />}
       {error && <p role="alert" className="rounded-2xl bg-red-50 p-4 text-red-800">{t.errors[error] ?? t.errors.server}</p>}
 

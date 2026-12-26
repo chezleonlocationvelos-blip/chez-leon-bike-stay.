@@ -25,7 +25,7 @@ export default function Home() {
         className="bg-sage bg-cover bg-center"
         style={{ backgroundImage: `linear-gradient(180deg, rgba(47,61,25,0.2) 0%, rgba(47,61,25,0.78) 100%), url(${PHOTOS.veloColza})` }}
       >
-        <div className="mx-auto flex max-w-5xl flex-col px-6 pb-8 pt-40 md:pb-14 md:pt-64">
+        <div className="mx-auto flex max-w-none flex-col px-6 md:px-12 pb-8 pt-40 md:pb-14 md:pt-64">
           <h1 className="max-w-3xl text-6xl font-bold leading-[0.95] text-white md:text-8xl">Des vélos pour explorer la Touraine</h1>
           <p className="mt-3 text-white">
             Chez Léon Bike &amp; Stay : la location de vélos directement depuis votre hébergement, sur l'itinéraire de la Loire à Vélo.
@@ -33,7 +33,7 @@ export default function Home() {
         </div>
       </section>
 
-      <main className="mx-auto flex max-w-5xl flex-col gap-10 p-6 md:gap-14">
+      <main className="mx-auto flex max-w-none flex-col gap-10 p-6 md:px-12 md:gap-14">
         <PartnersSection />
 
         <section id="comment" className="scroll-mt-24">

@@ -44,7 +44,7 @@ export default async function GiftCardShopPage({ searchParams }: { searchParams:
     <>
       <SiteHeader variant="shop" locale={locale} />
       <section className="bg-forest">
-        <div className="mx-auto flex max-w-6xl flex-col px-6 pb-10 pt-16 md:pt-24">
+        <div className="mx-auto flex max-w-none flex-col px-6 md:px-12 pb-10 pt-16 md:pt-24">
           <h1 className="font-display text-6xl font-bold leading-[0.95] text-white md:text-8xl">{en ? "Give a bike ride" : "Offrir une balade à vélo"}</h1>
           <p className="mt-3 max-w-xl text-lg text-white/95">
             {en
@@ -57,7 +57,7 @@ export default async function GiftCardShopPage({ searchParams }: { searchParams:
           </p>
         </div>
       </section>
-      <main className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-10">
+      <main className="mx-auto flex max-w-none flex-col gap-8 px-6 md:px-12 py-10">
         {sp.error && <p role="alert" className="rounded-2xl bg-red-50 p-4 text-red-800">{errors[sp.error] ?? errors.server}</p>}
         <GiftCardForm action={buyGiftCard} promoCode={sp.code} locale={locale} />
       </main>

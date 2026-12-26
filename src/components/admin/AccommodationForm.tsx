@@ -33,11 +33,12 @@ export function AccommodationForm({ values = {}, error }: { values?: Values; err
       {error && <p role="alert" className="rounded-xl2 bg-red-50 p-3 text-red-800">{messages[error] ?? messages.save}</p>}
       <label className="flex flex-col gap-1">
         <span>Fonctionnement *</span>
-        <select name="mode" defaultValue={values.mode ?? "self_service"} className={input}>
-          <option value="self_service">Hébergement partenaire : libre-service (boîte à clés), avec commission</option>
+        <select name="mode" defaultValue={values.mode ?? "host_present"} className={input}>
+          <option value="host_present">Formule gratuite : l'hébergeur est présent, remet et reprend les vélos (avec commission)</option>
+          <option value="self_service">Formule autonome : boîte à clés, code changé à chaque réception (avec commission)</option>
           <option value="counter">Boutique Chez Léon : retrait et retour au comptoir, sans commission</option>
         </select>
-        <span className="text-sm text-charcoal/70">En mode boutique : pas de code d'accès, pas de photos de retour, commission forcée à 0 %.</span>
+        <span className="text-sm text-charcoal/70">Formule gratuite et boutique : pas de code d'accès ni de photos de retour. Formule autonome : code d'accès et photos de retour. En mode boutique, la commission est forcée à 0 %.</span>
       </label>
       <Field label="Nom commercial" name="name" defaultValue={values.name} required />
       <Field label="Adresse web (slug)" name="slug" defaultValue={values.slug} required

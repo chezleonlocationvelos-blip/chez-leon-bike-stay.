@@ -3,19 +3,20 @@ import { getMessages } from "@/i18n";
 import { euros, formatParis } from "@/lib/format";
 import { bikeStatusLabels, reservationStatusLabels } from "@/lib/labels";
 import { commissionCents } from "@/lib/pricing";
-import { declareReturn } from "./actions";
+import { declareReturn, markHandedOver } from "./actions";
 import CommissionGauge, { type GaugeType } from "@/components/partner/CommissionGauge";
 
 /** Toutes les lectures passent par le client utilisateur : la RLS limite aux hébergements du partenaire. */
 export default async function PartnerHome() {
   const supabase = await createSupabaseServerClient();
   const [{ data: accs }, { data: bikes }, { data: reservations }] = await Promise.all([
-    supabase.from("accommodations").select("id, name, slug, commission_bps"),
+    supabase.from("accommodations").select("id, name, slug, commission_bps, mode"),
     supabase.from("bikes").select("id, internal_code, status, accommodation_id, bike_types(code, label, daily_price_cents)").order("internal_code"),
-    supabase.from("reservations").select("id, number, status, start_at, end_at, total_cents, accommodation_id")
+    supabase.from("reservations").select("id, number, status, start_at, end_at, total_cents, accommodation_id, deposit_status, handed_over_at")
       .in("status", ["confirmed", "access_preparing", "ready", "in_progress", "return_declared", "completed"])
       .order("start_at", { ascending: false }).limit(100),
   ]);
+  const hostPresent = new Set((accs ?? []).filter((a) => a.mode === "host_present").map((a) => a.id));
   const bps = new Map((accs ?? []).map((a) => [a.id, a.commission_bps]));
   const commission = (reservations ?? []).reduce((sum, r) => sum + commissionCents(r.total_cents, bps.get(r.accommodation_id) ?? 0), 0);
   type BikeRow = { id: string; internal_code: string; status: string; accommodation_id: string; bike_types: { code: string; label: string; daily_price_cents: number } | null };
@@ -91,7 +92,22 @@ export default async function PartnerHome() {
             {(reservations ?? []).map((r) => (
               <li key={r.id} className="rounded-xl2 bg-white p-3">
                 <span className="font-medium">{r.number}</span> · {formatParis(r.start_at)} · {reservationStatusLabels[r.status] ?? r.status}
-                {r.status === "ready" && (
+                {hostPresent.has(r.accommodation_id) ? (
+                  <>
+                    {["confirmed", "ready"].includes(r.status) && (
+                      <form action={markHandedOver.bind(null, r.id)} className="mt-2 flex flex-col gap-1">
+                        {r.deposit_status !== "authorized" && <p className="text-sm text-red-800">La caution du client n'est pas encore autorisée : attendez avant de remettre les vélos.</p>}
+                        <button className="w-fit rounded-xl2 bg-forest px-4 py-2 text-white">Vélos remis au client</button>
+                      </form>
+                    )}
+                    {r.status === "in_progress" && (
+                      <form action={declareReturn.bind(null, r.id)} className="mt-2 flex flex-col gap-1">
+                        {r.handed_over_at && <p className="text-sm text-charcoal/70">Remis le {formatParis(r.handed_over_at)}</p>}
+                        <button className="w-fit rounded-xl2 border border-forest px-4 py-2 text-forest">Déclarer le retour des vélos</button>
+                      </form>
+                    )}
+                  </>
+                ) : r.status === "ready" && (
                   <form action={declareReturn.bind(null, r.id)} className="mt-2">
                     <button className="rounded-xl2 border border-forest px-4 py-2 text-forest">Déclarer le retour des vélos</button>
                   </form>

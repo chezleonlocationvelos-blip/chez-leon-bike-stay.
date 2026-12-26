@@ -12,10 +12,25 @@ export async function declareReturn(reservationId: string) {
   const supabase = await createSupabaseServerClient();
   const { data: own } = await supabase.from("reservations").select("id, status").eq("id", reservationId).maybeSingle();
   if (!own) redirect("/partner");
-  if (own.status === "ready") {
+  if (own.status === "ready" || own.status === "in_progress") {
     const db = createSupabaseServiceClient();
-    await db.from("reservations").update({ status: "return_declared" }).eq("id", own.id).eq("status", "ready");
+    await db.from("reservations").update({ status: "return_declared" }).eq("id", own.id).eq("status", own.status);
     await db.from("audit_logs").insert({ actor_id: userId, action: "reservation.return_declared", entity: "reservation", entity_id: own.id });
+  }
+  revalidatePath("/partner");
+  redirect("/partner");
+}
+
+/** L'hébergeur (formule « hébergeur présent ») confirme qu'il a remis les vélos au client. */
+export async function markHandedOver(reservationId: string) {
+  const { userId } = await requireRole("partner");
+  const supabase = await createSupabaseServerClient();
+  const { data: own } = await supabase.from("reservations").select("id, status").eq("id", reservationId).maybeSingle();
+  if (!own) redirect("/partner");
+  if (own.status === "confirmed" || own.status === "ready") {
+    const db = createSupabaseServiceClient();
+    await db.from("reservations").update({ status: "in_progress", handed_over_at: new Date().toISOString() }).eq("id", own.id).eq("status", own.status);
+    await db.from("audit_logs").insert({ actor_id: userId, action: "reservation.handed_over", entity: "reservation", entity_id: own.id });
   }
   revalidatePath("/partner");
   redirect("/partner");

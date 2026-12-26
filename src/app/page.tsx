@@ -4,14 +4,14 @@ import { PHOTOS } from "@/lib/photos";
 import { PartnersSection } from "@/components/PartnersSection";
 
 export const metadata = {
-  title: "Chez Léon Bike & Stay – vélos en libre-service en Touraine",
-  description: "Louez un vélo en libre-service depuis votre hébergement en Touraine : scannez le QR code, réservez, payez, récupérez votre vélo.",
+  title: "Chez Léon Bike & Stay – location de vélos dans votre hébergement en Touraine",
+  description: "Louez un vélo depuis votre hébergement en Touraine : scannez le QR code, réservez, payez, récupérez votre vélo auprès de votre hébergeur.",
 };
 
 const steps = [
   { n: "1", title: "Scannez", text: "Le QR code est affiché dans votre hébergement." },
-  { n: "2", title: "Réservez", text: "Choisissez vos dates et votre vélo, classique ou électrique, et payez en ligne depuis votre téléphone." },
-  { n: "3", title: "Partez", text: "Récupérez votre vélo en libre-service avec votre code d'accès. Casque et antivol inclus." },
+  { n: "2", title: "Réservez", text: "Choisissez vos dates et vos vélos, et payez en ligne depuis votre téléphone." },
+  { n: "3", title: "Partez", text: "Votre hébergeur vous remet le vélo en main propre, et vous le rendez à la fin du séjour. Casque et antivol inclus." },
 ];
 
 export const dynamic = "force-dynamic";
@@ -27,7 +27,7 @@ export default function Home() {
         <div className="mx-auto flex max-w-5xl flex-col px-6 pb-8 pt-40 md:pb-14 md:pt-64">
           <h1 className="max-w-3xl text-6xl font-bold leading-[0.95] text-white md:text-8xl">Des vélos pour explorer la Touraine</h1>
           <p className="mt-3 text-white">
-            Chez Léon Bike &amp; Stay : la location de vélos en libre-service, directement depuis votre hébergement, sur l'itinéraire de la Loire à Vélo.
+            Chez Léon Bike &amp; Stay : la location de vélos directement depuis votre hébergement, sur l'itinéraire de la Loire à Vélo.
           </p>
         </div>
       </section>

@@ -8,7 +8,7 @@ import { ReturnCamera } from "@/components/ReturnCamera";
 import { isStripeConfigured } from "@/lib/stripe/client";
 import { Itineraries } from "@/components/Itineraries";
 import { Button } from "@/components/ui/Button";
-import { isCounter } from "@/lib/accommodations";
+import { isCounter, isHostPresent } from "@/lib/accommodations";
 import { formatEuros, intlLocale, type Locale } from "@/lib/i18n";
 import { accessoryLabel, bikeLabel, sizeName } from "@/lib/i18n/catalog";
 
@@ -25,7 +25,7 @@ export default async function ReservationPage({
 
   const { data: r } = await db
     .from("reservations")
-    .select(`id, number, status, start_at, end_at, billed_days, total_cents, discount_cents, promo_code, gift_card_cents, gift_recipient, deposit_amount_cents, deposit_status, is_demo, locale,
+    .select(`id, number, status, handed_over_at, start_at, end_at, billed_days, total_cents, discount_cents, promo_code, gift_card_cents, gift_recipient, deposit_amount_cents, deposit_status, is_demo, locale,
              accommodations(name, slug, address, city, mode, latitude, longitude, access_hours, access_instructions),
              reservation_items(quantity, unit_price_cents, frame_size, bike_types(label, code)),
              reservation_accessories(quantity, unit_price_cents, accessories(label, code))`)
@@ -43,6 +43,8 @@ export default async function ReservationPage({
   const codeVisible = !!grant && depositOk && ["confirmed", "ready"].includes(r.status) && now >= new Date(grant.valid_from).getTime() - ACCESS_OPENS_BEFORE_MS && now <= new Date(grant.valid_until).getTime();
   const acc = r.accommodations as unknown as { name: string; slug: string; address: string | null; city: string | null; mode: string; latitude: number | null; longitude: number | null; access_hours: string | null; access_instructions: string | null };
   const counter = isCounter(acc);
+  const hosted = isHostPresent(acc);
+  const selfService = !counter && !hosted;
   const demo = process.env.NEXT_PUBLIC_DEMO_MODE === "true" && r.is_demo;
   const live = !demo && isStripeConfigured();
   const depositOpensAt = new Date(r.start_at).getTime() - 24 * 3600 * 1000;
@@ -149,7 +151,20 @@ export default async function ReservationPage({
             : <p>Présentez simplement votre numéro de réservation <strong>{r.number}</strong>. Retour des vélos à la boutique au plus tard le {formatParis(r.end_at)}.</p>}
         </section>
       )}
-      {!counter && (r.status === "confirmed" || r.status === "ready") && (
+      {hosted && ["confirmed", "ready", "in_progress"].includes(r.status) && (
+        <section className="flex flex-col gap-2 rounded-xl2 bg-white p-4">
+          <h2 className="text-lg font-semibold">{r.handed_over_at ? "Vos vélos vous ont été remis" : "Retrait chez votre hébergeur"}</h2>
+          <p><strong>{acc.name}</strong>{acc.address ? ` · ${acc.address}${acc.city ? `, ${acc.city}` : ""}` : ""}</p>
+          {acc.access_hours && <p>Horaires : {acc.access_hours}</p>}
+          {acc.access_instructions && <p>{acc.access_instructions}</p>}
+          {r.handed_over_at ? (
+            <p>Remis le {formatParis(r.handed_over_at)}. Rendez les vélos à votre hébergeur au plus tard le {formatParis(r.end_at)}. Il confirmera le retour et votre caution sera libérée une fois les vélos contrôlés.</p>
+          ) : (
+            <p>Présentez simplement votre numéro de réservation <strong>{r.number}</strong> à votre hébergeur : il vous remet les vélos en main propre à partir du {formatParis(r.start_at)}. Retour des vélos auprès de lui au plus tard le {formatParis(r.end_at)}.</p>
+          )}
+        </section>
+      )}
+      {selfService && (r.status === "confirmed" || r.status === "ready") && (
         <section className="flex flex-col gap-2 rounded-xl2 bg-white p-4">
           <h2 className="text-lg font-semibold">Accès aux vélos</h2>
           {acc.access_hours && <p>Horaires d'accès : {acc.access_hours}</p>}
@@ -164,7 +179,7 @@ export default async function ReservationPage({
           )}
         </section>
       )}
-      {!counter && ["confirmed", "ready", "in_progress"].includes(r.status) && now >= new Date(r.start_at).getTime() && (
+      {selfService && ["confirmed", "ready", "in_progress"].includes(r.status) && now >= new Date(r.start_at).getTime() && (
         <section className="flex flex-col gap-2 rounded-xl2 bg-white p-4">
           <h2 className="text-lg font-semibold">Rendre le vélo</h2>
           {errorParam === "photos" && <p role="alert" className="rounded-xl2 bg-red-50 p-3 text-red-800">Il manque des photos : une par vélo et une de la boîte à clés.</p>}
@@ -175,7 +190,7 @@ export default async function ReservationPage({
       {r.status === "return_declared" && (
         <section className="rounded-xl2 bg-sage/30 p-4">
           <h2 className="text-lg font-semibold">Restitution enregistrée</h2>
-          <p>{retour ? "Merci !" : ""} Vos photos ont bien été reçues. Nous contrôlons les vélos et libérons votre caution dans les meilleurs délais.</p>
+          <p>{retour ? "Merci !" : ""} {hosted ? "Votre hébergeur a confirmé le retour des vélos." : "Vos photos ont bien été reçues."} Nous contrôlons les vélos et libérons votre caution dans les meilleurs délais.</p>
         </section>
       )}
     {!["draft", "pending_payment", "cancelled"].includes(r.status) && (

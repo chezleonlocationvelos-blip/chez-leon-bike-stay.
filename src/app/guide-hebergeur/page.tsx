@@ -4,7 +4,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 
 export const metadata: Metadata = {
   title: "Guide de prise en main – Chez Léon Bike & Stay",
-  description: "Découvrez comment fonctionne le service de vélos en libre-service Chez Léon Bike & Stay, côté hébergeur et côté client.",
+  description: "Découvrez comment fonctionne Chez Léon Bike & Stay, le service de location de vélos dans votre hébergement, côté hébergeur et côté client.",
   robots: { index: false, follow: false },
 };
 
@@ -24,10 +24,10 @@ const Icon = ({ name }: { name: string }) => (
 
 const CLIENT_STEPS: [string, string, string][] = [
   ["qr", "Il scanne le QR code", "Affiché dans votre établissement, il s'ouvre avec l'appareil photo du téléphone. Rien à installer."],
-  ["bike", "Il choisit ses vélos", "Il indique ses dates et le type de vélo (électrique ou classique). Les prix sont affichés avant de payer."],
+  ["bike", "Il choisit ses vélos", "Il indique ses dates et le nombre de vélos. Les prix sont affichés avant de payer."],
   ["card", "Il paie en ligne", "Le paiement se fait par carte sur une page sécurisée. Une caution (empreinte bancaire, pas un débit) est demandée avant le retrait."],
-  ["key", "Il récupère les vélos seul", "Il reçoit son accès après la réservation et retire les vélos à l'heure prévue, sans que vous ayez à être là."],
-  ["back", "Il ramène les vélos", "Au retour, il le déclare. Vous confirmez en un clic et la caution est libérée une fois les vélos contrôlés."],
+  ["key", "Vous lui remettez les vélos", "À son arrivée, il vous donne son numéro de réservation. Vous lui remettez les vélos en main propre (casque et antivol inclus) et vous cliquez sur « Vélos remis au client »."],
+  ["back", "Il vous rend les vélos", "À son retour, vous regardez les vélos et vous cliquez sur « Déclarer le retour des vélos ». La caution est libérée une fois les vélos contrôlés par Chez Léon."],
 ];
 
 const HOST_ITEMS = [
@@ -35,12 +35,12 @@ const HOST_ITEMS = [
   ["Une jauge d'estimation", "Vous déplacez un curseur pour simuler un nombre de locations par mois et voir ce que cela représente. C'est une projection indicative, pas un engagement de revenus."],
   ["Votre QR code", "Prêt à imprimer pour votre accueil, votre livret d'accueil ou vos affiches. Téléchargeable en PNG ou en SVG."],
   ["Vos vélos", "La liste des vélos de votre établissement et leur état : disponible, réservé, en location, en maintenance."],
-  ["Vos réservations", "Les locations à venir et passées, avec un bouton pour déclarer le retour des vélos."],
+  ["Vos réservations", "Les locations à venir et passées, avec deux boutons : « Vélos remis au client » et « Déclarer le retour des vélos »."],
 ];
 
 const NOT_HOST = [
   "Encaisser : le paiement et la caution se font en ligne.",
-  "Remettre les clés ou accueillir les cyclistes : ils retirent les vélos en autonomie.",
+  "Gérer un code d'accès, un cadenas ou une boîte à clés : vous remettez les vélos vous-même, c'est tout.",
   "Entretenir les vélos : Chez Léon les contrôle et les remet en état.",
 ];
 
@@ -58,8 +58,9 @@ export default function GuideHebergeur() {
           <p className="mb-2 text-sm font-bold uppercase tracking-wide text-forest">Guide de prise en main</p>
           <h1 className="text-5xl font-bold text-forest md:text-6xl">Chez Léon Bike &amp; Stay</h1>
           <p className="mt-3 max-w-2xl text-lg">
-            Un service de vélos en libre-service pour vos hôtes, sur la Loire à Vélo. Vous mettez à disposition un QR code, vos clients réservent seuls,
-            et vous touchez une commission sur chaque location. Voici comment ça marche, en quelques minutes.
+            Un service de location de vélos pour vos hôtes, sur la Loire à Vélo. Vous affichez un QR code, vos clients réservent et paient en ligne,
+            vous leur remettez les vélos à l&apos;arrivée, et vous touchez une commission sur chaque location. C&apos;est la formule gratuite : aucun abonnement,
+            aucun achat de matériel. Voici comment ça marche, en quelques minutes.
           </p>
         </header>
 
@@ -98,6 +99,12 @@ export default function GuideHebergeur() {
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/photos/velo-colza.jpg" alt="Cadre d'un vélo Chez Léon au milieu d'un champ de colza en fleur" width={1400} height={1120} loading="lazy" className="h-48 w-full rounded-xl2 object-cover sm:h-56" />
+        </section>
+
+        <section aria-labelledby="formules" className="flex flex-col gap-3 rounded-xl2 border border-line bg-white p-5">
+          <h2 id="formules" className="font-display text-3xl font-bold text-forest">Deux formules</h2>
+          <p><strong>Gratuite : vous êtes présent.</strong> Vous remettez et reprenez les vélos en main propre. C&apos;est celle décrite dans ce guide.</p>
+          <p><strong>Autonome : boîte à clés.</strong> Pour les hébergements où personne n&apos;est là à l&apos;arrivée ou au départ : une boîte à clés à code, dont vous changez le code à chaque réception. Parlez-en à Antoine si cela vous intéresse.</p>
         </section>
 
         <section aria-labelledby="voir" className="flex flex-col gap-4">

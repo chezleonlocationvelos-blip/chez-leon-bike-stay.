@@ -54,8 +54,9 @@ export async function declareReturn(token: string, formData: FormData) {
   const db = createSupabaseServiceClient();
   const { data: r } = await db.from("reservations").select("id, status, accommodations(mode)").eq("access_token_hash", hashToken(token)).maybeSingle();
   if (!r || !["confirmed", "ready", "in_progress"].includes(r.status)) redirect(`/r/${token}`);
-  // Boutique : le retour se fait au comptoir, pas de déclaration en ligne.
-  if ((r.accommodations as unknown as { mode: string } | null)?.mode === "counter") redirect(`/r/${token}`);
+  // Boutique et hébergeur présent : le retour se fait en main propre, c'est la personne présente qui le déclare (pas de photos en ligne).
+  const accMode = (r.accommodations as unknown as { mode: string } | null)?.mode;
+  if (accMode === "counter" || accMode === "host_present") redirect(`/r/${token}`);
   if (formData.get("attest") !== "on") redirect(`/r/${token}?error=attest`);
   const [{ count: bikePhotos }, { count: keyPhotos }, { count: bikes }] = await Promise.all([
     db.from("reservation_return_photos").select("id", { count: "exact", head: true }).eq("reservation_id", r.id).eq("kind", "bike"),

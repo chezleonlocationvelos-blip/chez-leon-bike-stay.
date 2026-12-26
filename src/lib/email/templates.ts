@@ -6,7 +6,9 @@ export const esc = (s: string) =>
 
 type Base = { firstName: string; number: string; accommodation: string; startLabel: string; endLabel: string; link: string;
   /** Boutique Chez Léon : retrait au comptoir (adresse et horaires), pas de code d'accès. */
-  counter?: { address?: string | null; hours?: string | null } };
+  counter?: { address?: string | null; hours?: string | null };
+  /** Formule « hébergeur présent » : les vélos sont remis et repris en main propre par l'hébergeur, sans code d'accès. */
+  hosted?: boolean };
 
 const pickupHtml = (c: NonNullable<Base["counter"]>) =>
   `<p style="background:#F4EBDB;border-radius:3px;padding:12px 16px;margin:16px 0"><strong>Retrait et retour à la boutique</strong>${c.address ? `<br>${esc(c.address)}` : ""}${c.hours ? `<br>Horaires : ${esc(c.hours)}` : ""}<br>Présentez simplement votre numéro de réservation.</p>`;
@@ -42,7 +44,7 @@ export function confirmationEmail(d: ConfirmationData) {
      <p><strong>${esc(d.accommodation)}</strong><br>Du ${esc(d.startLabel)}<br>Au ${esc(d.endLabel)}</p>
      <table style="width:100%;border-collapse:collapse">${rows}<tr><td><strong>Total payé</strong></td><td style="text-align:right"><strong>${euros(d.totalCents)}</strong></td></tr></table>
      ${d.counter ? pickupHtml(d.counter) : ""}
-     <p><strong>Caution : ${euros(d.depositCents)}</strong> (empreinte bancaire, rien n'est débité). Vous l'autoriserez depuis votre page de réservation dans les 24 h précédant le retrait${d.counter ? " : le retrait à la boutique sera plus rapide." : " : c'est elle qui débloque votre code d'accès."}</p>
+     <p><strong>Caution : ${euros(d.depositCents)}</strong> (empreinte bancaire, rien n'est débité). Vous l'autoriserez depuis votre page de réservation dans les 24 h précédant le retrait${d.counter ? " : le retrait à la boutique sera plus rapide." : " : "}${!d.counter ? (d.hosted ? "c'est la condition pour que votre hébergeur vous remette les vélos." : "c'est elle qui débloque votre code d'accès.") : ""}</p>
      ${button(d.link, "Ouvrir ma réservation")}`);
   const text = `${d.counter ? `C'est noté, la balade se prépare ! (réservation ${d.number})\nMerci ${d.firstName}, vos vélos sont mis de côté et vous attendent à la boutique.` : `Réservation ${d.number} confirmée.\nBienvenue chez Léon, ${d.firstName} !`}${d.tip ? `\nLe conseil de Léon : ${d.tip}` : ""}\n${d.accommodation}\nDu ${d.startLabel}\nAu ${d.endLabel}\nTotal payé : ${euros(d.totalCents)}\n${d.gift ? `Carte cadeau pour ${d.gift.recipient}, à imprimer : ${d.gift.link}\n` : ""}${d.counter ? `${pickupText(d.counter)}\n` : ""}Caution : ${euros(d.depositCents)} (empreinte bancaire, rien n'est débité), à autoriser dans les 24 h avant le retrait.\nMa réservation : ${d.link}`;
   return { subject: d.counter ? `C'est noté : votre balade Chez Léon est réservée (${d.number})` : `Votre réservation ${d.number} est confirmée`, html, text };
@@ -53,10 +55,10 @@ export function depositReminderEmail(d: Base & { depositCents: number }) {
     `<p>${d.counter
       ? `Bonjour ${esc(d.firstName)}, on a hâte de vous accueillir (${esc(d.startLabel)}) ! Une idée pour la journée : un pique-nique au bord du Cher, puis les jardins de Villandry à quelques kilomètres par la Loire à Vélo.`
       : `Bonjour ${esc(d.firstName)}, votre location ${esc(d.number)} commence bientôt (${esc(d.startLabel)}, ${esc(d.accommodation)}).`}</p>
-     <p>${d.counter ? "Pour un retrait rapide à la boutique" : "Pour recevoir votre code d'accès"}, autorisez la caution de <strong>${euros(d.depositCents)}</strong> : c'est une empreinte bancaire, rien n'est débité, et elle est libérée à la restitution du matériel en bon état.</p>
+     <p>${d.counter ? "Pour un retrait rapide à la boutique" : d.hosted ? "Pour que votre hébergeur vous remette les vélos" : "Pour recevoir votre code d'accès"}, autorisez la caution de <strong>${euros(d.depositCents)}</strong> : c'est une empreinte bancaire, rien n'est débité, et elle est libérée à la restitution du matériel en bon état.</p>
      ${d.counter ? pickupHtml(d.counter) : ""}
      ${button(d.link, "Autoriser la caution")}`);
-  const text = `Votre location ${d.number} commence bientôt (${d.startLabel}, ${d.accommodation}).\nAutorisez la caution de ${euros(d.depositCents)} (empreinte bancaire, rien n'est débité) ${d.counter ? "pour un retrait rapide à la boutique" : "pour recevoir votre code d'accès"} :\n${d.link}${d.counter ? `\n${pickupText(d.counter)}` : ""}`;
+  const text = `Votre location ${d.number} commence bientôt (${d.startLabel}, ${d.accommodation}).\nAutorisez la caution de ${euros(d.depositCents)} (empreinte bancaire, rien n'est débité) ${d.counter ? "pour un retrait rapide à la boutique" : d.hosted ? "pour que votre hébergeur vous remette les vélos" : "pour recevoir votre code d'accès"} :\n${d.link}${d.counter ? `\n${pickupText(d.counter)}` : ""}`;
   return { subject: d.counter ? `Bientôt la balade ! Un dernier détail avant de partir (${d.number})` : `Demain : autorisez votre caution (${d.number})`, html, text };
 }
 

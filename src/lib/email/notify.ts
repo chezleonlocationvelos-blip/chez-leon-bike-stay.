@@ -49,6 +49,7 @@ export async function notify(reservationId: string, kind: Kind): Promise<"sent" 
       firstName: r.customers.first_name, number: r.number, accommodation: r.accommodations.name,
       startLabel: fmt(r.start_at), endLabel: fmt(r.end_at),
       link: `${r.accommodations.mode === "counter" ? shopUrl() : appUrl()}/r/${decrypt(r.access_token_enc)}`,
+      hosted: r.accommodations.mode === "host_present",
       counter: r.accommodations.mode === "counter"
         ? { address: [r.accommodations.address, r.accommodations.city].filter(Boolean).join(", ") || null, hours: r.accommodations.access_hours }
         : undefined,

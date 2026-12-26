@@ -5,19 +5,14 @@ import CommissionGauge from "@/components/partner/CommissionGauge";
 import { ACCOMMODATION_PHOTOS } from "@/lib/photos";
 
 /**
- * Démo personnalisée pour la Yourte Castanea : son nom, sa photo, ses vrais tarifs (20 %, 4 vélos électriques,
- * 4 vélos classiques) et son vrai QR code. Les réservations et les clients sont FICTIFS.
+ * Démo personnalisée pour la Yourte Castanea : son nom, sa photo, ses vrais tarifs (20 %, 4 vélos classiques) et son vrai QR code. Les réservations et les clients sont FICTIFS.
  */
 const SLUG = "yourte-castanea";
 const NAME = "Yourte Castanea";
 const BPS = 2000;
-const PRICE = { electric: 3600, classic: 1900 };
+const PRICE = { classic: 1900 };
 
 const BIKES = [
-  { code: "ELEC-001", type: "Vélo électrique", status: "Disponible" },
-  { code: "ELEC-002", type: "Vélo électrique", status: "En location" },
-  { code: "ELEC-003", type: "Vélo électrique", status: "Disponible" },
-  { code: "ELEC-004", type: "Vélo électrique", status: "Disponible" },
   { code: "CLASS-001", type: "Vélo classique", status: "Disponible" },
   { code: "CLASS-002", type: "Vélo classique", status: "Réservé" },
   { code: "CLASS-003", type: "Vélo classique", status: "Disponible" },
@@ -25,9 +20,9 @@ const BIKES = [
 ];
 
 const RESERVATIONS = [
-  { number: "CL-DEMO-0103", when: "samedi 12 juin 2027 à 09:00", status: "Retour déclaré", total: 5500, note: "Dans l'espace réel, vous déclarez ici le retour des vélos : un clic." },
-  { number: "CL-DEMO-0102", when: "samedi 12 juin 2027 à 09:00", status: "En cours", total: 3600 },
-  { number: "CL-DEMO-0101", when: "lundi 14 juin 2027 à 09:00", status: "Confirmée", total: 7200 },
+  { number: "CL-DEMO-0103", when: "samedi 12 juin 2027 à 09:00", status: "Retour déclaré", total: 3800, note: "Vous avez confirmé le retour : Chez Léon contrôle les vélos et libère la caution du client." },
+  { number: "CL-DEMO-0102", when: "samedi 12 juin 2027 à 09:00", status: "En cours", total: 1900, note: "Les vélos sont chez le client. À son retour, vous cliquez sur « Déclarer le retour des vélos »." },
+  { number: "CL-DEMO-0101", when: "lundi 14 juin 2027 à 09:00", status: "Confirmée", total: 3800, note: "Quand le client arrive, vous lui remettez les vélos et cliquez sur « Vélos remis au client »." },
   { number: "CL-DEMO-0100", when: "jeudi 3 juin 2027 à 09:00", status: "Terminée", total: 5500 },
 ];
 
@@ -36,7 +31,7 @@ const STEPS = [
   ["Essayez la jauge", "Déplacez les curseurs pour estimer vos gains selon le nombre de locations par mois."],
   ["Récupérez votre QR code", "C'est le vôtre, il fonctionne déjà. Imprimez-le et affichez-le à l'accueil ou dans la yourte."],
   ["Suivez vos vélos", "Chaque vélo a un état : disponible, réservé, en location, en maintenance."],
-  ["Déclarez les retours", "Quand vos hôtes ramènent les vélos, un bouton apparaît : cliquez, c'est tout."],
+  ["Remettez et reprenez les vélos", "Vous êtes présent : vous remettez les vélos à vos hôtes en main propre et vous cliquez sur « Vélos remis au client ». À leur retour, un second clic : « Déclarer le retour des vélos »."],
 ];
 
 export default async function DemoYourte() {
@@ -79,7 +74,6 @@ export default async function DemoYourte() {
       <CommissionGauge
         commissionBps={BPS}
         types={[
-          { code: "electric", label: "Vélo électrique", dailyCents: PRICE.electric, bikes: 4 },
           { code: "classic", label: "Vélo classique", dailyCents: PRICE.classic, bikes: 4 },
         ]}
         realRentals={RESERVATIONS.length}

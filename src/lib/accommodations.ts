@@ -1,11 +1,13 @@
 /**
  * Deux façons de louer :
- * - "self_service" : hébergement partenaire, vélos en libre-service (boîte à clés / cadenas), commission versée à l'hébergeur ;
+ * - "host_present" : hébergement partenaire, l'hébergeur remet et reprend les vélos en main propre (pas de code ni de boîte à clés), commission versée à l'hébergeur ;
+ * - "self_service" : formule autonome, boîte à clés avec code changé à chaque réception, commission versée à l'hébergeur ;
  * - "counter" : la boutique Chez Léon (Savonnières), retrait et retour au comptoir, sans commission ni code d'accès.
  */
-export type AccommodationMode = "self_service" | "counter";
-export const ACCOMMODATION_MODES: AccommodationMode[] = ["self_service", "counter"];
+export type AccommodationMode = "host_present" | "counter" | "self_service";
+export const ACCOMMODATION_MODES: AccommodationMode[] = ["host_present", "counter", "self_service"];
 
+export const isHostPresent = (a: { mode?: string | null } | null | undefined) => a?.mode === "host_present";
 export const isCounter = (a: { mode?: string | null } | null | undefined) => a?.mode === "counter";
 
 /** Adresse publique de la réservation boutique (service historique Chez Léon), distincte de Bike & Stay. */

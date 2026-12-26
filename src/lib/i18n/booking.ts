@@ -41,7 +41,7 @@ const fr = {
   step3Hint: "Facultatif. Prix par jour.",
   step4: "À quel nom ?",
   step4ShopHint: "Pour vous envoyer la confirmation et vous accueillir par votre prénom.",
-  step4StayHint: "Pour vous envoyer la confirmation et le code d'accès.",
+  step4StayHint: "Pour vous envoyer la confirmation de votre réservation.",
   firstName: "Prénom",
   lastName: "Nom",
   email: "E-mail",

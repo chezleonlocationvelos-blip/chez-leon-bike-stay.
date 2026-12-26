@@ -74,3 +74,18 @@ export async function retryCommission(id: string) {
   revalidatePath(`/admin/reservations/${id}`);
   redirect(`/admin/reservations/${id}?msg=${msg}`);
 }
+
+/** Boutique : le client a payé un acompte en ligne, le gérant note que le reste est encaissé au retrait. */
+export async function markBalancePaid(id: string) {
+  const { userId } = await requireRole("admin");
+  if (!z.string().uuid().safeParse(id).success) redirect("/admin");
+  const db = createSupabaseServiceClient();
+  const { data: r } = await db.from("reservations").select("id, payment_plan, advance_cents, total_cents, balance_paid_at")
+    .eq("id", id).maybeSingle();
+  if (r && r.payment_plan === "advance" && !r.balance_paid_at) {
+    await db.from("reservations").update({ balance_paid_at: new Date().toISOString() }).eq("id", id).is("balance_paid_at", null);
+    await db.from("audit_logs").insert({ actor_id: userId, action: "reservation.balance_paid", entity: "reservation", entity_id: id, details: { amount_cents: r.total_cents - (r.advance_cents ?? 0) } });
+  }
+  revalidatePath(`/admin/reservations/${id}`);
+  redirect(`/admin/reservations/${id}?msg=balance_paid`);
+}

@@ -14,7 +14,9 @@ export default function Conditions() {
 
       <H2>2. Réservation et paiement</H2>
       <p>
-        La réservation est confirmée après paiement en ligne du prix de la location, par carte bancaire, via notre prestataire de paiement Stripe.
+        La réservation est confirmée après paiement en ligne, par carte bancaire, via notre prestataire de paiement Stripe. Pour une location à la boutique,
+        le locataire choisit de régler en ligne soit la totalité du prix, soit un acompte de 30 % du prix (arrondi à l&apos;euro supérieur) ; dans ce cas, le solde
+        est réglé à la boutique au retrait des vélos, par carte ou en espèces, et les vélos sont remis une fois le solde réglé.
         Les prix sont en euros, TVA non applicable (article 293 B du CGI). Casque et antivol sont inclus ; les sacoches sont facturées en supplément.
         Le locataire garantit l&apos;exactitude des informations fournies à la réservation.
       </p>
@@ -72,6 +74,11 @@ export default function Conditions() {
         avant le début de la location ; entre 7 jours et 48 heures avant, remboursement de 50 % ; moins de 48 heures avant ou en cas de non-présentation,
         aucun remboursement. Une modification de dates est possible sans frais jusqu&apos;à 48 heures avant, dans la limite des disponibilités. Toute réservation est annulée,
         sans remboursement, si le locataire ne se présente pas dans les deux heures suivant l&apos;heure prévue sans avoir prévenu de son retard.
+      </p>
+      <p>
+        Lorsque le locataire a choisi de payer un acompte, cet acompte n&apos;est pas remboursable en cas d&apos;annulation par le locataire, quelle qu&apos;en soit
+        la date ; le solde n&apos;est alors pas dû. Une modification de dates reste possible dans les conditions ci-dessus, l&apos;acompte étant reporté sur la nouvelle date.
+        L&apos;acompte est remboursé si Chez Léon annule la location ou en cas d&apos;alerte météo orange ou rouge, comme indiqué ci-dessous.
       </p>
       <p>
         La pluie ne donne pas droit à remboursement. En cas d&apos;alerte météo orange ou rouge de Météo-France sur le Cher ou l&apos;Indre-et-Loire le jour de la

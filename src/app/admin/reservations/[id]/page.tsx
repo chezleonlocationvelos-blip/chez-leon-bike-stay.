@@ -4,11 +4,12 @@ import Link from "next/link";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { euros, formatParis } from "@/lib/format";
 import { bikeLineLabel, reservationStatusLabels } from "@/lib/labels";
-import { closeRental, retryCommission } from "./actions";
+import { closeRental, markBalancePaid, retryCommission } from "./actions";
 import { Button } from "@/components/ui/Button";
 import { commissionCents } from "@/lib/pricing";
 
 const messages: Record<string, [string, "ok" | "ko"]> = {
+  balance_paid: ["Solde noté comme encaissé à la boutique.", "ok"],
   closed: ["Location clôturée. Les vélos sont en attente de contrôle : remettez-les en « Disponible » après changement du code.", "ok"],
   already: ["Cette location est déjà clôturée.", "ko"],
   invalid: ["Champs invalides.", "ko"],
@@ -33,7 +34,7 @@ export default async function ReservationDetail({
   const { msg } = await searchParams;
   const supabase = await createSupabaseServerClient();
   const { data: r } = await supabase.from("reservations")
-    .select(`id, number, status, payment_status, deposit_status, start_at, end_at, total_cents, discount_cents, promo_code, gift_card_cents, gift_recipient, deposit_amount_cents, is_demo, return_attested_at,
+    .select(`id, number, status, payment_status, deposit_status, start_at, end_at, total_cents, discount_cents, promo_code, gift_card_cents, gift_recipient, deposit_amount_cents, is_demo, return_attested_at, payment_plan, advance_cents, balance_paid_at,
              accommodations(name, commission_bps, stripe_payouts_enabled),
              customers(first_name, last_name, email, phone),
              reservation_items(quantity, unit_price_cents, frame_size, bike_types(label)),
@@ -85,6 +86,17 @@ export default async function ReservationDetail({
             <li className="flex justify-between"><span>Carte cadeau</span><span>−{euros(r.gift_card_cents)}</span></li>
           )}
           <li className="flex justify-between border-t border-line pt-2 font-semibold"><span>Total</span><span>{euros(r.total_cents)}</span></li>
+          {r.payment_plan === "advance" && r.advance_cents && (
+            <>
+              <li className="flex justify-between text-sm"><span>Acompte payé en ligne (30 %, non remboursable)</span><span>{euros(r.advance_cents)}</span></li>
+              <li className={`flex justify-between font-semibold ${r.balance_paid_at ? "text-forest" : "text-red-800"}`}>
+                <span>{r.balance_paid_at ? `Solde encaissé le ${formatParis(r.balance_paid_at)}` : "Reste à encaisser au retrait"}</span><span>{euros(r.total_cents - r.advance_cents)}</span>
+              </li>
+              {!r.balance_paid_at && r.status !== "cancelled" && (
+                <li><form action={markBalancePaid.bind(null, r.id)} className="mt-1"><Button type="submit">Solde encaissé à la boutique</Button></form></li>
+              )}
+            </>
+          )}
           {r.gift_recipient && <li className="text-sm">🎁 Balade offerte à {r.gift_recipient}</li>}
           <li className="flex justify-between text-sm"><span>Commission hébergeur ({acc.commission_bps / 100} %)</span><span>{euros(commission)}</span></li>
         </ul>

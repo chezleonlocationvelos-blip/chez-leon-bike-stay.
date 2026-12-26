@@ -4,7 +4,7 @@ import { euros, formatParis } from "@/lib/format";
 import { reservationStatusLabels } from "@/lib/labels";
 
 type Row = {
-  id: string; number: string; status: string; start_at: string; end_at: string; total_cents: number; is_demo: boolean;
+  id: string; number: string; status: string; start_at: string; end_at: string; total_cents: number; is_demo: boolean; payment_plan: string | null; advance_cents: number | null; balance_paid_at: string | null;
   accommodations: { name: string } | null; customers: { first_name: string; last_name: string } | null;
 };
 
@@ -12,7 +12,7 @@ export default async function AdminReservations() {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("reservations")
-    .select("id, number, status, start_at, end_at, total_cents, is_demo, accommodations(name), customers(first_name, last_name)")
+    .select("id, number, status, start_at, end_at, total_cents, is_demo, payment_plan, advance_cents, balance_paid_at, accommodations(name), customers(first_name, last_name)")
     .order("created_at", { ascending: false })
     .limit(200);
   if (error) throw new Error("Impossible de charger les réservations.");
@@ -35,7 +35,7 @@ export default async function AdminReservations() {
                   <td className="px-4 py-3">{r.accommodations?.name}</td>
                   <td className="px-4 py-3">{formatParis(r.start_at)}</td>
                   <td className="px-4 py-3">{reservationStatusLabels[r.status] ?? r.status}</td>
-                  <td className="px-4 py-3">{euros(r.total_cents)}</td>
+                  <td className="px-4 py-3">{euros(r.total_cents)}{r.payment_plan === "advance" && r.advance_cents && !r.balance_paid_at && r.status !== "cancelled" && <span className="ml-2 rounded bg-red-50 px-2 text-xs font-semibold text-red-800">reste {euros(r.total_cents - r.advance_cents)}</span>}</td>
                 </tr>
               ))}
             </tbody>

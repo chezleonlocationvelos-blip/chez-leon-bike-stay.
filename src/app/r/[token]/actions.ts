@@ -35,10 +35,11 @@ export async function simulateDemoPayment(token: string) {
 }
 
 /** Paiement réel de la location : redirige vers Stripe Checkout. Jamais en mode démonstration. */
-export async function startRentalPayment(token: string) {
+export async function startRentalPayment(token: string, formData?: FormData) {
   if (process.env.NEXT_PUBLIC_DEMO_MODE === "true" || !isStripeConfigured()) redirect(`/r/${token}`);
   await createSupabaseServiceClient().rpc("release_expired_holds");
-  const res = await createRentalCheckout(token, hashToken(token));
+  const plan = formData?.get("plan") === "advance" ? "advance" : "full";
+  const res = await createRentalCheckout(token, hashToken(token), plan);
   redirect(res.ok ? res.url : `/r/${token}?error=${res.error.toLowerCase()}`);
 }
 

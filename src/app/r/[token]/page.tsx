@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { isCounter, isHostPresent } from "@/lib/accommodations";
 import { formatEuros, intlLocale, type Locale } from "@/lib/i18n";
 import { accessoryLabel, bikeLabel, sizeName } from "@/lib/i18n/catalog";
+import { advanceCents } from "@/lib/pricing";
 
 export const metadata = { title: "Ma réservation – Chez Léon", robots: { index: false, follow: false } };
 const ACCESS_OPENS_BEFORE_MS = 60 * 60 * 1000;
@@ -25,7 +26,7 @@ export default async function ReservationPage({
 
   const { data: r } = await db
     .from("reservations")
-    .select(`id, number, status, handed_over_at, start_at, end_at, billed_days, total_cents, discount_cents, promo_code, gift_card_cents, gift_recipient, deposit_amount_cents, deposit_status, is_demo, locale,
+    .select(`id, number, status, handed_over_at, start_at, end_at, billed_days, total_cents, discount_cents, promo_code, gift_card_cents, gift_recipient, deposit_amount_cents, deposit_status, is_demo, locale, payment_plan, advance_cents, balance_paid_at,
              accommodations(name, slug, address, city, mode, latitude, longitude, access_hours, access_instructions),
              reservation_items(quantity, unit_price_cents, frame_size, bike_types(label, code)),
              reservation_accessories(quantity, unit_price_cents, accessories(label, code))`)
@@ -54,6 +55,10 @@ export default async function ReservationPage({
   const L = (fr: string, english: string) => (en ? english : fr);
   const euros = (c: number) => formatEuros(c, locale);
   const formatParis = (d: string | Date) => new Date(d).toLocaleString(intlLocale(locale), { timeZone: "Europe/Paris", dateStyle: "full", timeStyle: "short" });
+  // Boutique : choix entre paiement complet et acompte de 30 % (le reste au retrait).
+  const advanceOffer = counter ? advanceCents(r.total_cents) : null;
+  const paidAdvance = r.payment_plan === "advance" && r.advance_cents ? r.advance_cents : null;
+  const balanceDue = paidAdvance && !r.balance_paid_at ? r.total_cents - paidAdvance : 0;
   const errorMessages: Record<string, string> = en ? {
     too_early: "The deposit can be authorised in the 24 hours before pick-up.",
     not_payable: "This action is no longer possible for this booking.",
@@ -93,6 +98,12 @@ export default async function ReservationPage({
             <li className="flex justify-between text-forest"><span>{L("Carte cadeau", "Gift card")}</span><span>−{euros(r.gift_card_cents)}</span></li>
           )}
           <li className="flex justify-between border-t border-line pt-2 font-semibold"><span>Total</span><span>{euros(r.total_cents)}</span></li>
+          {paidAdvance && (
+            <>
+              <li className="flex justify-between text-sm text-forest"><span>{L("Acompte payé en ligne", "Deposit paid online")}</span><span>{euros(paidAdvance)}</span></li>
+              <li className="flex justify-between font-semibold"><span>{r.balance_paid_at ? L("Solde réglé à la boutique", "Balance paid at the shop") : L("Reste à régler à la boutique", "Left to pay at the shop")}</span><span>{euros(r.total_cents - paidAdvance)}</span></li>
+            </>
+          )}
           <li className="flex justify-between text-sm"><span>{L("Caution (empreinte bancaire, non débitée)", "Deposit (card pre-authorisation, not charged)")}</span><span>{euros(r.deposit_amount_cents)}</span></li>
         </ul>
       </section>
@@ -108,6 +119,25 @@ export default async function ReservationPage({
               <p className="mb-2 text-sm font-semibold">MODE DÉMONSTRATION : aucun vrai paiement ni caution.</p>
               <Button type="submit">Simuler le paiement et la caution</Button>
             </form>
+          ) : live && advanceOffer ? (
+            <div className="grid gap-3 md:grid-cols-2">
+              <form action={startRentalPayment.bind(null, token)} className="flex flex-col gap-2 rounded-xl2 border-2 border-forest bg-white p-4">
+                <input type="hidden" name="plan" value="advance" />
+                <p className="text-sm font-semibold uppercase tracking-wide text-forest">{L("Réserver avec un acompte", "Book with a deposit")}</p>
+                <p className="text-3xl font-bold">{euros(advanceOffer)} <span className="text-base font-normal">{L("aujourd’hui", "today")}</span></p>
+                <p className="text-sm">{en ? `Then ${euros(r.total_cents - advanceOffer)} at the shop when you pick up your bikes (card or cash).` : `Puis ${euros(r.total_cents - advanceOffer)} à la boutique, au retrait des vélos (carte ou espèces).`}</p>
+                <p className="text-xs text-charcoal/70">{L("Acompte de 30 %, non remboursable en cas d’annulation.", "30% deposit, non-refundable if you cancel.")}</p>
+                <Button type="submit" className="mt-auto">{en ? `Pay ${euros(advanceOffer)} now` : `Payer ${euros(advanceOffer)} maintenant`}</Button>
+              </form>
+              <form action={startRentalPayment.bind(null, token)} className="flex flex-col gap-2 rounded-xl2 bg-white p-4">
+                <input type="hidden" name="plan" value="full" />
+                <p className="text-sm font-semibold uppercase tracking-wide text-forest">{L("Tout régler maintenant", "Pay everything now")}</p>
+                <p className="text-3xl font-bold">{euros(r.total_cents)}</p>
+                <p className="text-sm">{L("Rien à payer sur place : vous arrivez, vous partez en balade.", "Nothing to pay on the day: just turn up and ride off.")}</p>
+                <p className="text-xs text-charcoal/70">{L("Annulation selon nos conditions de location.", "Cancellation as per our rental terms.")}</p>
+                <Button type="submit" variant="secondary" className="mt-auto">{en ? `Pay ${euros(r.total_cents)} by card` : `Payer ${euros(r.total_cents)} par carte`}</Button>
+              </form>
+            </div>
           ) : live ? (
             <form action={startRentalPayment.bind(null, token)}>
               <Button type="submit">{en ? `Pay ${euros(r.total_cents)} by card` : `Payer ${euros(r.total_cents)} par carte`}</Button>
@@ -149,6 +179,7 @@ export default async function ReservationPage({
           {en
             ? <p>Just give your booking number <strong>{r.number}</strong>. Please bring the bikes back to the shop by {formatParis(r.end_at)}.</p>
             : <p>Présentez simplement votre numéro de réservation <strong>{r.number}</strong>. Retour des vélos à la boutique au plus tard le {formatParis(r.end_at)}.</p>}
+          {balanceDue > 0 && <p className="font-semibold">{en ? `Left to pay on pick-up: ${euros(balanceDue)} (card or cash).` : `Reste à régler au retrait : ${euros(balanceDue)} (carte ou espèces).`}</p>}
         </section>
       )}
       {hosted && ["confirmed", "ready", "in_progress"].includes(r.status) && (

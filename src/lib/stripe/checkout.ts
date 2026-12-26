@@ -4,6 +4,10 @@ import { createSupabaseServiceClient } from "@/lib/supabase/admin";
 import { appUrl, getStripe } from "./client";
 import { shopUrl } from "@/lib/accommodations";
 import { accessoryLabel, bikeLabel, sizeName } from "@/lib/i18n/catalog";
+import { advanceCents } from "@/lib/pricing";
+import { formatEuros } from "@/lib/i18n";
+
+export type PaymentPlan = "full" | "advance";
 
 const DEPOSIT_WINDOW_MS = 24 * 3600 * 1000; // la caution s'autorise dans les 24 h avant le retrait
 const EXTENDED_AUTH_FROM_DAYS = 4;          // au-delà, on demande l'autorisation étendue si la carte le permet
@@ -30,8 +34,9 @@ async function loadReservation(tokenHash: string) {
 /** Le client revient sur l'adresse de la boutique ou sur Bike & Stay selon le point de location. */
 const baseFor = (r: { accommodations: { mode: string } | null }) => (r.accommodations?.mode === "counter" ? shopUrl() : appUrl());
 
-/** Paiement de la location (hébergé par Stripe). Les montants viennent de la base, jamais du navigateur. */
-export async function createRentalCheckout(token: string, tokenHash: string): Promise<CheckoutResult> {
+/** Paiement de la location (hébergé par Stripe). Les montants viennent de la base, jamais du navigateur.
+ *  Boutique : le client peut payer un acompte de 30 % (non remboursable), le reste se règle au retrait. */
+export async function createRentalCheckout(token: string, tokenHash: string, plan: PaymentPlan = "full"): Promise<CheckoutResult> {
   const r = await loadReservation(tokenHash);
   if (!r) return { ok: false, error: "NOT_FOUND" };
   if (r.status !== "pending_payment" || r.payment_status === "succeeded") return { ok: false, error: "NOT_PAYABLE" };
@@ -50,20 +55,34 @@ export async function createRentalCheckout(token: string, tokenHash: string): Pr
   const discount = (r.discount_cents ?? 0) + (r.gift_card_cents ?? 0);
   if (lines.reduce((s, l) => s + l.qty * l.unit, 0) - discount !== r.total_cents) return { ok: false, error: "TOTAL_MISMATCH" };
   // Remise (code promo et/ou carte cadeau) : un coupon Stripe à usage unique, du montant exact enregistré.
-  const coupon = discount > 0
+  const coupon = discount > 0 && plan !== "advance"
     ? await getStripe().coupons.create({ amount_off: discount, currency: "eur", duration: "once", max_redemptions: 1, name: [r.discount_cents ? `Code ${r.promo_code ?? "promo"}` : "", r.gift_card_cents ? (en ? "Gift card" : "Carte cadeau") : ""].filter(Boolean).join(" + ") })
     : null;
 
-  const meta = { reservation_id: r.id, kind: "rental", reservation_number: r.number };
+  const advance = plan === "advance" && r.accommodations?.mode === "counter" ? advanceCents(r.total_cents) : null;
+  if (plan === "advance" && !advance) return { ok: false, error: "NOT_PAYABLE" };
+  if (advance) {
+    // On enregistre l'acompte attendu : le webhook n'accepte que ce montant ou le total.
+    await createSupabaseServiceClient().from("reservations").update({ advance_cents: advance }).eq("id", r.id).eq("payment_status", r.payment_status);
+  }
+
+  const meta = { reservation_id: r.id, kind: "rental", reservation_number: r.number, plan: advance ? "advance" : "full" };
+  const rest = advance ? formatEuros(r.total_cents - advance, en ? "en" : "fr") : "";
   const session = await getStripe().checkout.sessions.create({
     mode: "payment",
     allowed_payment_method_types: ["card"],
     locale: en ? "en" : "fr",
-    line_items: lines.map((l) => ({
+    line_items: advance ? [{
+      quantity: 1,
+      price_data: { currency: "eur", unit_amount: advance, product_data: {
+        name: en ? `30% deposit – rental ${r.number}` : `Acompte 30 % – location ${r.number}`,
+        description: en ? `Non-refundable. Remaining ${rest} to pay at the shop on pick-up.` : `Non remboursable. Reste ${rest} à régler à la boutique au retrait.`,
+      } },
+    }] : lines.map((l) => ({
       quantity: l.qty,
       price_data: { currency: "eur", unit_amount: l.unit, product_data: { name: en ? `${l.name} (rental ${r.number})` : `${l.name} (location ${r.number})` } },
     })),
-    ...(coupon ? { discounts: [{ coupon: coupon.id }] } : {}),
+    ...(coupon && !advance ? { discounts: [{ coupon: coupon.id }] } : {}),
     customer: r.stripe_customer_id ?? undefined,
     customer_email: r.stripe_customer_id ? undefined : r.customers?.email,
     customer_creation: r.stripe_customer_id ? undefined : "always",

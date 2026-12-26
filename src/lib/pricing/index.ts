@@ -49,3 +49,11 @@ export function computeQuote(input: QuoteInput): Quote {
 export function commissionCents(baseCents: number, commissionBps: number): number {
   return Math.floor((baseCents * commissionBps) / 10000);
 }
+
+/** Acompte boutique : 30 % du total, arrondi à l'euro supérieur. null si la formule n'a pas de sens (petit montant). */
+export const ADVANCE_RATE = 0.3;
+export function advanceCents(totalCents: number): number | null {
+  if (totalCents < 1000) return null;
+  const a = Math.ceil((totalCents * ADVANCE_RATE) / 100) * 100;
+  return a < totalCents ? a : null;
+}

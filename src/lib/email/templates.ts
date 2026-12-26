@@ -14,7 +14,9 @@ const pickupHtml = (c: NonNullable<Base["counter"]>) =>
   `<p style="background:#F4EBDB;border-radius:3px;padding:12px 16px;margin:16px 0"><strong>Retrait et retour à la boutique</strong>${c.address ? `<br>${esc(c.address)}` : ""}${c.hours ? `<br>Horaires : ${esc(c.hours)}` : ""}<br>Présentez simplement votre numéro de réservation.</p>`;
 const pickupText = (c: NonNullable<Base["counter"]>) =>
   `Retrait et retour à la boutique${c.address ? ` : ${c.address}` : ""}${c.hours ? ` (horaires : ${c.hours})` : ""}. Présentez votre numéro de réservation.`;
-export type ConfirmationData = Base & { gift?: { recipient: string; link: string }; tip?: string; lines: { label: string; qty: number; totalCents: number }[]; totalCents: number; depositCents: number };
+export type ConfirmationData = Base & { gift?: { recipient: string; link: string }; tip?: string; lines: { label: string; qty: number; totalCents: number }[]; totalCents: number; depositCents: number;
+  /** Acompte payé en ligne (boutique) : le reste est à régler au retrait. */
+  advanceCents?: number | null };
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://bike.chezleonlocation.com";
 
@@ -33,6 +35,16 @@ const wrap = (title: string, body: string) =>
 const button = (href: string, label: string) =>
   `<p style="margin:20px 0"><a href="${esc(href)}" style="display:inline-block;background:#EAD6B5;color:#3F4F25;border:1px solid #C9B58F;padding:14px 24px;border-radius:3px;text-decoration:none;font-weight:bold;font-family:Lato,Arial,sans-serif">${esc(label)}</a></p>`;
 
+/** Lignes de total : « Total payé », ou total + acompte + reste à régler quand le client a choisi l'acompte. */
+const totalRowsHtml = (total: number, advance: number | null | undefined, f: (c: number) => string, en = false) =>
+  advance
+    ? `<tr><td><strong>Total</strong></td><td style="text-align:right"><strong>${f(total)}</strong></td></tr><tr><td>${en ? "Deposit paid" : "Acompte payé"}</td><td style="text-align:right">${f(advance)}</td></tr><tr><td><strong>${en ? "Left to pay at the shop" : "Reste à régler à la boutique"}</strong></td><td style="text-align:right"><strong>${f(total - advance)}</strong></td></tr>`
+    : `<tr><td><strong>${en ? "Total paid" : "Total payé"}</strong></td><td style="text-align:right"><strong>${f(total)}</strong></td></tr>`;
+const totalText = (total: number, advance: number | null | undefined, f: (c: number) => string, en = false) =>
+  advance
+    ? (en ? `Total: ${f(total)} · deposit paid: ${f(advance)} · left to pay at the shop on pick-up: ${f(total - advance)}` : `Total : ${f(total)} · acompte payé : ${f(advance)} · reste à régler à la boutique au retrait : ${f(total - advance)}`)
+    : (en ? `Total paid: ${f(total)}` : `Total payé : ${f(total)}`);
+
 export function confirmationEmail(d: ConfirmationData) {
   const rows = d.lines.map((l) => `<tr><td>${l.qty} × ${esc(l.label)}</td><td style="text-align:right">${euros(l.totalCents)}</td></tr>`).join("");
   const html = wrap(d.counter ? "C'est noté, la balade se prépare !" : `Réservation ${d.number} confirmée`,
@@ -42,11 +54,11 @@ export function confirmationEmail(d: ConfirmationData) {
      ${d.gift ? `<p style="background:#F4EBDB;border-radius:3px;padding:12px 16px;margin:16px 0"><strong>C'est un cadeau !</strong><br>La carte cadeau pour ${esc(d.gift.recipient)} est prête à imprimer, à glisser sous le sapin.</p>${button(d.gift.link, "Imprimer la carte cadeau")}` : ""}
      ${d.tip ? `<p style="background:#F4EBDB;border-radius:3px;padding:12px 16px;margin:16px 0"><strong>Le conseil de Léon</strong><br>${esc(d.tip)}</p>` : ""}
      <p><strong>${esc(d.accommodation)}</strong><br>Du ${esc(d.startLabel)}<br>Au ${esc(d.endLabel)}</p>
-     <table style="width:100%;border-collapse:collapse">${rows}<tr><td><strong>Total payé</strong></td><td style="text-align:right"><strong>${euros(d.totalCents)}</strong></td></tr></table>
+     <table style="width:100%;border-collapse:collapse">${rows}${totalRowsHtml(d.totalCents, d.advanceCents, euros)}</table>
      ${d.counter ? pickupHtml(d.counter) : ""}
      <p><strong>Caution : ${euros(d.depositCents)}</strong> (empreinte bancaire, rien n'est débité). Vous l'autoriserez depuis votre page de réservation dans les 24 h précédant le retrait${d.counter ? " : le retrait à la boutique sera plus rapide." : " : "}${!d.counter ? (d.hosted ? "c'est la condition pour que votre hébergeur vous remette les vélos." : "c'est elle qui débloque votre code d'accès.") : ""}</p>
      ${button(d.link, "Ouvrir ma réservation")}`);
-  const text = `${d.counter ? `C'est noté, la balade se prépare ! (réservation ${d.number})\nMerci ${d.firstName}, vos vélos sont mis de côté et vous attendent à la boutique.` : `Réservation ${d.number} confirmée.\nBienvenue chez Léon, ${d.firstName} !`}${d.tip ? `\nLe conseil de Léon : ${d.tip}` : ""}\n${d.accommodation}\nDu ${d.startLabel}\nAu ${d.endLabel}\nTotal payé : ${euros(d.totalCents)}\n${d.gift ? `Carte cadeau pour ${d.gift.recipient}, à imprimer : ${d.gift.link}\n` : ""}${d.counter ? `${pickupText(d.counter)}\n` : ""}Caution : ${euros(d.depositCents)} (empreinte bancaire, rien n'est débité), à autoriser dans les 24 h avant le retrait.\nMa réservation : ${d.link}`;
+  const text = `${d.counter ? `C'est noté, la balade se prépare ! (réservation ${d.number})\nMerci ${d.firstName}, vos vélos sont mis de côté et vous attendent à la boutique.` : `Réservation ${d.number} confirmée.\nBienvenue chez Léon, ${d.firstName} !`}${d.tip ? `\nLe conseil de Léon : ${d.tip}` : ""}\n${d.accommodation}\nDu ${d.startLabel}\nAu ${d.endLabel}\n${totalText(d.totalCents, d.advanceCents, euros)}\n${d.gift ? `Carte cadeau pour ${d.gift.recipient}, à imprimer : ${d.gift.link}\n` : ""}${d.counter ? `${pickupText(d.counter)}\n` : ""}Caution : ${euros(d.depositCents)} (empreinte bancaire, rien n'est débité), à autoriser dans les 24 h avant le retrait.\nMa réservation : ${d.link}`;
   return { subject: d.counter ? `C'est noté : votre balade Chez Léon est réservée (${d.number})` : `Votre réservation ${d.number} est confirmée`, html, text };
 }
 
@@ -64,7 +76,7 @@ export function depositReminderEmail(d: Base & { depositCents: number }) {
 
 export type OwnerNewReservationData = Base & {
   customerName: string; customerEmail: string; customerPhone: string;
-  lines: { label: string; qty: number; totalCents: number }[]; totalCents: number; depositCents: number; adminLink: string;
+  lines: { label: string; qty: number; totalCents: number }[]; totalCents: number; depositCents: number; adminLink: string; advanceCents?: number | null;
 };
 
 /** Alerte envoyée au gérant à chaque nouvelle réservation payée. */
@@ -73,10 +85,10 @@ export function ownerNewReservationEmail(d: OwnerNewReservationData) {
   const html = wrap(`Nouvelle réservation ${d.number}`,
     `<p><strong>${esc(d.customerName)}</strong><br>${esc(d.customerEmail)}<br>${esc(d.customerPhone)}</p>
      <p><strong>${esc(d.accommodation)}</strong><br>Du ${esc(d.startLabel)}<br>Au ${esc(d.endLabel)}</p>
-     <table style="width:100%;border-collapse:collapse">${rows}<tr><td><strong>Total payé</strong></td><td style="text-align:right"><strong>${euros(d.totalCents)}</strong></td></tr></table>
+     <table style="width:100%;border-collapse:collapse">${rows}${totalRowsHtml(d.totalCents, d.advanceCents, euros)}</table>
      <p>Caution à autoriser par le client : ${euros(d.depositCents)}</p>
      ${button(d.adminLink, "Voir dans l'administration")}`);
-  const text = `Nouvelle réservation ${d.number}.\n${d.customerName} · ${d.customerEmail} · ${d.customerPhone}\n${d.accommodation}\nDu ${d.startLabel}\nAu ${d.endLabel}\nTotal payé : ${euros(d.totalCents)}\nCaution : ${euros(d.depositCents)}\nAdministration : ${d.adminLink}`;
+  const text = `Nouvelle réservation ${d.number}.\n${d.customerName} · ${d.customerEmail} · ${d.customerPhone}\n${d.accommodation}\nDu ${d.startLabel}\nAu ${d.endLabel}\n${totalText(d.totalCents, d.advanceCents, euros)}\nCaution : ${euros(d.depositCents)}\nAdministration : ${d.adminLink}`;
   return { subject: `Nouvelle réservation ${d.number} : ${d.accommodation}`, html, text };
 }
 
@@ -150,11 +162,11 @@ export function confirmationEmailEn(d: ConfirmationData) {
     `<p>Hello ${esc(d.firstName)}, thank you! We've received your payment: your bikes are set aside and waiting for you at the shop. Bring a water bottle and some sun cream, we'll take care of the rest.</p>
      ${d.gift ? `<p style="background:#F4EBDB;border-radius:3px;padding:12px 16px;margin:16px 0"><strong>It's a gift!</strong><br>The gift card for ${esc(d.gift.recipient)} is ready to print and pop under the tree.</p>${button(d.gift.link, "Print the gift card")}` : ""}
      <p><strong>${esc(d.accommodation)}</strong><br>From ${esc(d.startLabel)}<br>To ${esc(d.endLabel)}</p>
-     <table style="width:100%;border-collapse:collapse">${rows}<tr><td><strong>Total paid</strong></td><td style="text-align:right"><strong>${eurosEn(d.totalCents)}</strong></td></tr></table>
+     <table style="width:100%;border-collapse:collapse">${rows}${totalRowsHtml(d.totalCents, d.advanceCents, eurosEn, true)}</table>
      ${d.counter ? pickupHtmlEn(d.counter) : ""}
      <p><strong>Deposit: ${eurosEn(d.depositCents)}</strong> (a card pre-authorisation, nothing is charged). You can authorise it from your booking page in the 24 hours before pick-up: it makes pick-up at the shop quicker.</p>
      ${button(d.link, "Open my booking")}`);
-  const text = `All booked, your ride is on its way! (booking ${d.number})\nThank you ${d.firstName}, your bikes are set aside and waiting for you at the shop.\n${d.accommodation}\nFrom ${d.startLabel}\nTo ${d.endLabel}\nTotal paid: ${eurosEn(d.totalCents)}\n${d.gift ? `Gift card for ${d.gift.recipient}, to print: ${d.gift.link}\n` : ""}${d.counter ? `${pickupTextEn(d.counter)}\n` : ""}Deposit: ${eurosEn(d.depositCents)} (card pre-authorisation, nothing is charged), to authorise in the 24 hours before pick-up.\nMy booking: ${d.link}`;
+  const text = `All booked, your ride is on its way! (booking ${d.number})\nThank you ${d.firstName}, your bikes are set aside and waiting for you at the shop.\n${d.accommodation}\nFrom ${d.startLabel}\nTo ${d.endLabel}\n${totalText(d.totalCents, d.advanceCents, eurosEn, true)}\n${d.gift ? `Gift card for ${d.gift.recipient}, to print: ${d.gift.link}\n` : ""}${d.counter ? `${pickupTextEn(d.counter)}\n` : ""}Deposit: ${eurosEn(d.depositCents)} (card pre-authorisation, nothing is charged), to authorise in the 24 hours before pick-up.\nMy booking: ${d.link}`;
   return { subject: `All booked: your Chez Léon bike ride is confirmed (${d.number})`, html, text };
 }
 

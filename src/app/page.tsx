@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Reviews } from "@/components/Reviews";
 import { SiteHeader } from "@/components/SiteHeader";
 import { PHOTOS } from "@/lib/photos";
@@ -91,6 +92,7 @@ export default function Home() {
             Campings, gîtes, hôtels, chambres d'hôtes : proposez des vélos à vos clients sans rien gérer, ni réservation, ni encaissement.
             Votre établissement a sa propre page et son QR code.
           </p>
+          <p className="mt-3"><Link href="/hebergeurs" className="inline-flex min-h-11 items-center rounded-pill bg-forest px-5 font-button font-bold text-white hover:bg-forest/90">Découvrir le service</Link></p>
           <p className="mt-3 text-sm">
             <a className="font-bold underline" href="mailto:chezleonlocationvelos@gmail.com">chezleonlocationvelos@gmail.com</a>
             {" · "}<a className="underline" href="tel:+33644807189">06 44 80 71 89</a>
@@ -123,6 +125,7 @@ export default function Home() {
               <li><a className="underline" href="/confidentialite">Confidentialité</a></li>
               <li><a className="underline" href="/mentions-legales">Mentions légales</a></li>
               <li><a className="underline" href="/login">Espace hébergeur et administration</a></li>
+              <li><a className="underline" href="/hebergeurs">Pour les hébergeurs</a></li>
               <li><a className="underline" href="/demo">Démonstration</a></li>
             </ul>
           </div>

@@ -8,7 +8,7 @@ const ACC = "Camping des Rives (exemple)";
 export default async function DemoPartner() {
   const bikes = DEMO_BIKES.filter((b) => b.acc === ACC);
   const reservations = DEMO_RESERVATIONS.filter((r) => r.acc === ACC);
-  const commission = reservations.filter((r) => ["Confirmée", "Prête", "En cours", "Retour déclaré", "Terminée"].includes(r.status)).reduce((s, r) => s + Math.round(r.total * 0.2), 0);
+  const commission = reservations.filter((r) => ["Confirmée", "Prête", "En cours", "Retour déclaré", "Terminée"].includes(r.status)).reduce((s, r) => s + Math.round(r.total * 0.25), 0);
   const qr = await QRCode.toDataURL("https://bike.chezleonlocation.com/h/demo-camping-cher", { width: 320, margin: 2, errorCorrectionLevel: "M" });
 
   return (

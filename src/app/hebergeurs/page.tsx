@@ -39,6 +39,24 @@ export default function Hebergeurs() {
           <a href="#simulateur" className="inline-flex min-h-12 items-center justify-center rounded-pill border border-forest bg-white px-6 font-button font-bold text-forest hover:bg-sage/20">Estimer mes revenus</a>
         </div>
 
+        <section aria-labelledby="zero" className="rounded-xl2 bg-accent p-5 text-charcoal">
+          <h2 id="zero" className="font-display text-4xl font-bold md:text-5xl">Formule gratuite : 0 € pour vous</h2>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-3">
+            {[["0 €", "d'abonnement"], ["0 €", "de matériel à acheter"], ["0 €", "d'installation"]].map(([n, t]) => (
+              <li key={t} className="rounded-xl2 bg-white/70 p-4 text-center">
+                <p className="font-display text-5xl font-bold text-forest">{n}</p>
+                <p className="text-sm">{t}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 font-medium">Et tout est inclus :</p>
+          <ul className="mt-1 grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
+            {["Les vélos, casques et antivols fournis par Chez Léon", "Votre page de réservation et votre QR code prêt à imprimer", "Le paiement, la caution et les remboursements gérés pour vous", "L'entretien et la réparation des vélos", "Votre espace hébergeur et le suivi de vos commissions", "Un guide de prise en main pour vous et vos clients"].map((t) => (
+              <li key={t} className="flex gap-2"><span aria-hidden="true" className="font-bold text-forest">✓</span><span>{t}</span></li>
+            ))}
+          </ul>
+        </section>
+
         <section aria-labelledby="comment" className="flex flex-col gap-4">
           <h2 id="comment" className="font-display text-5xl font-bold text-forest md:text-6xl">Comment ça marche</h2>
           <ol className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">

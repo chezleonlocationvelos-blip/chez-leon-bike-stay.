@@ -41,16 +41,17 @@ export default function Hebergeurs() {
 
         <section aria-labelledby="comment" className="flex flex-col gap-4">
           <h2 id="comment" className="font-display text-5xl font-bold text-forest md:text-6xl">Comment ça marche</h2>
-          <ol className="flex flex-col gap-3">
+          <ol className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
             {STEPS.map(([title, text], i) => (
-              <li key={title} className="flex items-center gap-3 rounded-xl2 border border-line bg-white p-4">
-                <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-forest font-bold text-white">{i + 1}</span>
-                <span><strong>{title}.</strong> {text}</span>
+              <li key={title} className="flex flex-col gap-2 rounded-xl2 border border-line bg-white p-5 transition hover:shadow-md">
+                <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-forest font-bold text-white">{i + 1}</span>
+                <span><strong className="text-forest">{title}.</strong> {text}</span>
               </li>
             ))}
           </ol>
         </section>
 
+        <div className="grid gap-10 lg:grid-cols-2 lg:items-start">
         <section aria-labelledby="formules" className="flex flex-col gap-4">
           <h2 id="formules" className="font-display text-5xl font-bold text-forest md:text-6xl">Deux formules</h2>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -79,6 +80,8 @@ export default function Hebergeurs() {
           <HostSimulator />
         </section>
 
+        </div>
+
         <section aria-labelledby="demos" className="flex flex-col gap-4">
           <h2 id="demos" className="font-display text-5xl font-bold text-forest md:text-6xl">Découvrez-le vous-même</h2>
           <p>Des démonstrations avec des données fictives, sans mot de passe : vous ne pouvez rien casser.</p>
@@ -98,8 +101,8 @@ export default function Hebergeurs() {
           </div>
         </section>
 
-        <section aria-labelledby="faq" className="flex flex-col gap-3">
-          <h2 id="faq" className="font-display text-5xl font-bold text-forest md:text-6xl">Vos questions</h2>
+        <section aria-labelledby="faq" className="grid gap-3 lg:grid-cols-2 lg:items-start">
+          <h2 id="faq" className="font-display lg:col-span-2 text-5xl font-bold text-forest md:text-6xl">Vos questions</h2>
           {FAQ.map(([q, a]) => (
             <details key={q} className="rounded-xl2 border border-line bg-white p-4">
               <summary className="cursor-pointer font-medium text-forest">{q}</summary>

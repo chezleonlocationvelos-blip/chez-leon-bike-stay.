@@ -28,9 +28,13 @@ export default function Home() {
       >
         <div className="mx-auto flex max-w-none flex-col px-6 md:px-12 pb-8 pt-40 md:pb-14 md:pt-64">
           <h1 className="max-w-3xl text-6xl font-bold leading-[0.95] text-white md:text-8xl">Des vélos pour explorer la Touraine</h1>
-          <p className="mt-3 text-white">
+          <p className="mt-3 max-w-2xl text-lg text-white">
             Chez Léon Bike &amp; Stay : la location de vélos directement depuis votre hébergement, sur l'itinéraire de la Loire à Vélo.
           </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <a href="#hebergements" className="inline-flex min-h-12 items-center justify-center rounded-pill border border-forest/30 bg-accent px-6 font-button font-bold text-charcoal hover:bg-[#dfc89f]">Trouver mon hébergement</a>
+            <a href="#comment" className="inline-flex min-h-12 items-center justify-center rounded-pill border border-white/70 px-6 font-button font-bold text-white hover:bg-white/15">Comment ça marche</a>
+          </div>
         </div>
       </section>
 
@@ -41,12 +45,12 @@ export default function Home() {
           <h2 className="mb-3 font-display text-5xl font-bold text-forest md:text-6xl">Comment ça marche</h2>
           <ol className="grid gap-3 md:grid-cols-3">
             {steps.map((s) => (
-              <li key={s.n} className="flex gap-4 rounded-xl2 border border-line bg-white p-4 md:flex-col">
-                <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-sage font-display text-2xl font-bold text-white">{s.n}</span>
-                <div>
-                  <p className="font-bold text-forest">{s.title}</p>
-                  <p className="text-sm">{s.text}</p>
+              <li key={s.n} className="rounded-xl2 border border-line bg-white p-5 transition hover:shadow-md">
+                <div className="mb-2 flex items-center gap-3">
+                  <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-sage font-display text-2xl font-bold text-white">{s.n}</span>
+                  <p className="font-display text-3xl font-bold leading-none text-forest">{s.title}</p>
                 </div>
+                <p>{s.text}</p>
               </li>
             ))}
           </ol>
@@ -56,13 +60,13 @@ export default function Home() {
         <div className="grid gap-6 md:grid-cols-2">
         <section className="overflow-hidden rounded-xl2 border border-line bg-white">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={PHOTOS.velosChezLeon} alt="Deux vélos Chez Léon appuyés à un muret au bord d'un canal" className="h-48 w-full object-cover md:h-64" />
+          <img src={PHOTOS.velosChezLeon} alt="Deux vélos Chez Léon appuyés à un muret au bord d'un canal" className="h-44 w-full object-cover md:h-56" />
           <p className="p-4 text-sm">Des vélos prêts à partir, classiques ou à assistance électrique.</p>
         </section>
 
         <section className="overflow-hidden rounded-xl2 border border-line bg-white">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={PHOTOS.savonnieres} alt="Panneau d'entrée de Savonnières, au bord du Cher" className="h-48 w-full object-cover md:h-64" />
+          <img src={PHOTOS.savonnieres} alt="Panneau d'entrée de Savonnières, au bord du Cher" className="h-44 w-full object-cover md:h-56" />
           <p className="p-4 text-sm">Chez Léon est installé à Savonnières, en Touraine, au cœur du Val de Loire.</p>
         </section>
 
@@ -100,7 +104,7 @@ export default function Home() {
           </p>
         </section>
 
-        <section className="flex flex-col gap-3">
+        <section className="flex justify-center">
           <a href="https://chezleonlocation.com" className="inline-flex min-h-12 items-center justify-center rounded-pill border border-forest/30 bg-accent px-6 font-button font-bold text-charcoal hover:bg-[#dfc89f]">
             Découvrir Chez Léon
           </a>

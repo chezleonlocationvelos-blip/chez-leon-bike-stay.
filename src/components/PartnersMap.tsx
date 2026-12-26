@@ -38,11 +38,11 @@ export function PartnersMap({ points }: { points: MapPoint[] }) {
         L.marker([p.lat, p.lng], { icon, title: p.name, alt: p.name }).addTo(map).bindPopup(popup);
         bounds.push([p.lat, p.lng]);
       }
-      if (bounds.length === 1) map.setView(bounds[0], 11);
+      if (bounds.length === 1) map.setView(bounds[0], 12);
       else map.fitBounds(bounds, { padding: [40, 40], maxZoom: 11 });
     })();
     return () => { cancelled = true; map?.remove(); };
   }, [points]);
 
-  return <div ref={el} role="region" aria-label="Carte des hébergements partenaires" className="z-0 h-72 w-full lg:h-[28rem] overflow-hidden rounded-xl2 border border-line" />;
+  return <div ref={el} role="region" aria-label="Carte des hébergements partenaires" className="z-0 h-64 w-full lg:h-80 overflow-hidden rounded-xl2 border border-line" />;
 }

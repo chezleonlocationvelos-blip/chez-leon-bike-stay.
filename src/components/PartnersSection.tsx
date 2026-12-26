@@ -38,7 +38,7 @@ export async function PartnersSection() {
           const photo = ACCOMMODATION_PHOTOS[a.slug] ?? DEFAULT_ACCOMMODATION_PHOTO;
           return (
             <li key={a.id}>
-              <a href={`/h/${a.slug}`} className="block overflow-hidden rounded-xl2 border border-line bg-white transition hover:shadow-md">
+              <a href={`/h/${a.slug}`} className="block overflow-hidden rounded-xl2 border border-line bg-white transition hover:-translate-y-0.5 hover:shadow-md">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={photo} alt={a.name} className="h-44 w-full object-cover" />
                 <div className="p-4">

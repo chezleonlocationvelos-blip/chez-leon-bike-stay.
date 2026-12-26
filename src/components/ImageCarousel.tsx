@@ -33,7 +33,7 @@ export function ImageCarousel({ images, locale = "fr" }: { images: [string, stri
           <img
             key={src} src={src} alt={alt} loading={i === 0 ? "eager" : "lazy"} draggable={false}
             aria-label={en ? `Photo ${i + 1} of ${images.length}` : `Photo ${i + 1} sur ${images.length}`}
-            className="aspect-[4/3] w-full flex-none snap-center object-cover sm:aspect-[16/9]"
+            className="h-64 w-full flex-none snap-center object-cover sm:h-80 lg:h-96"
           />
         ))}
       </div>

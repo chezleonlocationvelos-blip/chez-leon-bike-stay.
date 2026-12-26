@@ -5,3 +5,12 @@
 body { @apply bg-cream text-charcoal antialiased; }
 h1, h2 { @apply font-display; }
 :focus-visible { @apply outline-2 outline-offset-2 outline-forest; }
+
+/* Grand écran : texte et espacements un peu plus grands (tout est en rem) */
+@media (min-width: 1280px) { html { font-size: 17px; } }
+@media (min-width: 1700px) { html { font-size: 18px; } }
+/* Mouvement réduit : pas de défilement animé ni de transitions */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}

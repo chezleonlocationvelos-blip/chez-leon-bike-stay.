@@ -70,7 +70,7 @@ export default function GuideHebergeur() {
         <section aria-labelledby="hote" className="flex flex-col gap-4">
           <h2 id="hote" className="font-display text-5xl font-bold text-forest md:text-6xl">Votre espace hébergeur</h2>
           <p>Vous y trouvez, en un coup d&apos;œil :</p>
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {HOST_ITEMS.map(([title, text]) => (
               <li key={title} className="rounded-xl2 border border-line bg-white p-4">
                 <p className="font-medium text-forest">{title}</p>

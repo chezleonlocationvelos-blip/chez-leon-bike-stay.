@@ -32,7 +32,7 @@ export default function Home() {
             Chez Léon Bike &amp; Stay : la location de vélos directement depuis votre hébergement, sur l'itinéraire de la Loire à Vélo.
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
-            <a href="#hebergements" className="inline-flex min-h-12 items-center justify-center rounded-pill border border-forest/30 bg-accent px-6 font-button font-bold text-charcoal hover:bg-[#dfc89f]">Trouver mon hébergement</a>
+            <a href="#hebergements" className="inline-flex min-h-12 items-center justify-center rounded-pill border border-forest/30 bg-accent px-6 font-button font-bold text-charcoal hover:bg-[#dfc89f]">Réserver mon vélo</a>
             <a href="#comment" className="inline-flex min-h-12 items-center justify-center rounded-pill border border-white/70 px-6 font-button font-bold text-white hover:bg-white/15">Comment ça marche</a>
           </div>
         </div>

@@ -7,9 +7,10 @@ type Acc = { id: string; slug: string; name: string; type: string; city: string 
 /** Hébergements partenaires actifs : carte + cartes de réservation, avec le nombre de vélos par type. */
 export async function PartnersSection() {
   const db = createSupabaseServiceClient();
-  const [{ data: accs }, { data: bikes }] = await Promise.all([
+  const [{ data: accs }, { data: bikes }, { data: shop }] = await Promise.all([
     db.from("accommodations").select("id, slug, name, type, city, latitude, longitude").eq("is_active", true).neq("mode", "counter").order("name"),
     db.from("bikes").select("accommodation_id, status, bike_types(code)").not("accommodation_id", "is", null).not("status", "in", "(retired,stolen)"),
+    db.from("accommodations").select("slug, name, city, latitude, longitude").eq("mode", "counter").eq("is_active", true).limit(1),
   ]);
   // Les hébergements de démonstration restent accessibles par leur lien, mais ne sont pas listés publiquement.
   const list = ((accs ?? []) as unknown as Acc[]).filter((a) => !a.slug.startsWith("demo-"));
@@ -25,6 +26,11 @@ export async function PartnersSection() {
   const points: MapPoint[] = list
     .filter((a) => a.latitude != null && a.longitude != null)
     .map((a) => ({ slug: a.slug, name: a.name, city: a.city, lat: Number(a.latitude), lng: Number(a.longitude) }));
+
+  const boutique = ((shop ?? []) as unknown as { slug: string; name: string; city: string | null; latitude: number | null; longitude: number | null }[])[0];
+  if (boutique && boutique.latitude != null && boutique.longitude != null) {
+    points.push({ slug: boutique.slug, name: "Chez Léon, la boutique", city: boutique.city, lat: Number(boutique.latitude), lng: Number(boutique.longitude), shop: true });
+  }
 
   return (
     <section id="hebergements" className="scroll-mt-24">

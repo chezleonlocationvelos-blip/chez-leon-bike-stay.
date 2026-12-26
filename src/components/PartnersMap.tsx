@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react";
 import "leaflet/dist/leaflet.css";
 
-export type MapPoint = { slug: string; name: string; city: string | null; lat: number; lng: number };
+export type MapPoint = { slug: string; name: string; city: string | null; lat: number; lng: number; shop?: boolean };
 
 /** Carte des hébergements partenaires (OpenStreetMap). Positions au niveau de la commune, pas de l'adresse exacte. */
 export function PartnersMap({ points }: { points: MapPoint[] }) {
@@ -25,17 +25,22 @@ export function PartnersMap({ points }: { points: MapPoint[] }) {
         html: '<span style="display:block;width:22px;height:22px;border-radius:50%;background:#809758;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)"></span>',
         iconSize: [22, 22], iconAnchor: [11, 11], popupAnchor: [0, -12],
       });
+      const shopIcon = L.divIcon({
+        className: "",
+        html: '<span style="display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#EAD6B5;border:3px solid #2F3D19;box-shadow:0 1px 4px rgba(0,0,0,.45);font:700 15px Lato,sans-serif;color:#2F3D19">L</span>',
+        iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -16],
+      });
       const bounds: [number, number][] = [];
       for (const p of points) {
         const popup = document.createElement("div");
         const title = document.createElement("strong");
         title.textContent = p.name;
         const link = document.createElement("a");
-        link.href = `/h/${p.slug}`;
-        link.textContent = "Réserver un vélo";
+        link.href = p.shop ? "https://reserver.chezleonlocation.com/" : `/h/${p.slug}`;
+        link.textContent = p.shop ? "Réserver à la boutique" : "Réserver un vélo";
         link.style.cssText = "display:block;margin-top:4px;color:#809758;text-decoration:underline";
         popup.append(title, document.createElement("br"), document.createTextNode(p.city ?? ""), link);
-        L.marker([p.lat, p.lng], { icon, title: p.name, alt: p.name }).addTo(map).bindPopup(popup);
+        L.marker([p.lat, p.lng], { icon: p.shop ? shopIcon : icon, title: p.name, alt: p.name }).addTo(map).bindPopup(popup);
         bounds.push([p.lat, p.lng]);
       }
       if (bounds.length === 1) map.setView(bounds[0], 12);

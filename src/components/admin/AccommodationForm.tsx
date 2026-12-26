@@ -53,7 +53,7 @@ export function AccommodationForm({ values = {}, error }: { values?: Values; err
       <Field label="Horaires d'accès au local (ou d'ouverture de la boutique)" name="access_hours" defaultValue={values.access_hours} />
       <Field label="Instructions d'accès (ou de retrait en boutique)" name="access_instructions" defaultValue={values.access_instructions} />
       <Field label="Commission (%)" name="commission_percent" type="number" required
-        defaultValue={((values.commission_bps ?? 2000) / 100).toString()} />
+        defaultValue={((values.commission_bps ?? 2500) / 100).toString()} />
       <label className="flex items-center gap-2">
         <input type="checkbox" name="is_active" defaultChecked={values.is_active ?? true} className="h-5 w-5" />
         Établissement actif

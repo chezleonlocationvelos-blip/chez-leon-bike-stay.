@@ -26,7 +26,7 @@ export default async function DemoPartner() {
       </div>
 
       <CommissionGauge
-        commissionBps={2000}
+        commissionBps={2500}
         types={[
           { code: "electric", label: "Vélo électrique", dailyCents: 3600, bikes: bikes.filter((b) => b.type === "Vélo électrique").length },
           { code: "classic", label: "Vélo classique", dailyCents: 1900, bikes: bikes.filter((b) => b.type === "Vélo classique").length },

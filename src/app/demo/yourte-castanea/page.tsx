@@ -5,11 +5,11 @@ import CommissionGauge from "@/components/partner/CommissionGauge";
 import { ACCOMMODATION_PHOTOS } from "@/lib/photos";
 
 /**
- * Démo personnalisée pour la Yourte Castanea : son nom, sa photo, ses vrais tarifs (20 %, 4 vélos classiques) et son vrai QR code. Les réservations et les clients sont FICTIFS.
+ * Démo personnalisée pour la Yourte Castanea : son nom, sa photo, ses vrais tarifs (25 %, 4 vélos classiques) et son vrai QR code. Les réservations et les clients sont FICTIFS.
  */
 const SLUG = "yourte-castanea";
 const NAME = "Yourte Castanea";
-const BPS = 2000;
+const BPS = 2500;
 const PRICE = { classic: 1900 };
 
 const BIKES = [
@@ -27,7 +27,7 @@ const RESERVATIONS = [
 ];
 
 const STEPS = [
-  ["Regardez votre commission", "Elle s'affiche en haut : 20 % de chaque location, sur les réservations confirmées ou terminées."],
+  ["Regardez votre commission", "Elle s'affiche en haut : 25 % de chaque location, sur les réservations confirmées ou terminées."],
   ["Essayez la jauge", "Déplacez les curseurs pour estimer vos gains selon le nombre de locations par mois."],
   ["Récupérez votre QR code", "C'est le vôtre, il fonctionne déjà. Imprimez-le et affichez-le à l'accueil ou dans la yourte."],
   ["Suivez vos vélos", "Chaque vélo a un état : disponible, réservé, en location, en maintenance."],

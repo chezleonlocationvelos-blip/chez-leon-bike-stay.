@@ -2,7 +2,7 @@ import "server-only";
 import { createSupabaseServiceClient } from "@/lib/supabase/admin";
 import { computeQuote, type BikeTypePricing } from "@/lib/pricing";
 import { resolvePeriod, type PeriodInput } from "@/lib/availability/period";
-import { DEFAULT_DAY, DEFAULT_SLOTS } from "@/lib/availability/slots";
+import { DEFAULT_DAY, DEFAULT_SLOTS, type HalfDaySlot } from "@/lib/availability/slots";
 import { generateAccessToken } from "./token";
 import { encrypt, hasAppSecret } from "@/lib/crypto";
 import { stockBase, stockUnits } from "./shared-stock";
@@ -37,7 +37,7 @@ type Args = {
   /** Langue du client, pour les e-mails et la page de réservation. */
   locale?: "fr" | "en";
   /** Réservation saisie par le gérant (téléphone) : pas de limite anti-abus, blocage plus long pour le lien de paiement. */
-  admin?: { holdMinutes: number };
+  admin?: { holdMinutes: number; customSlot?: HalfDaySlot };
 };
 
 export async function createReservation(a: Args): Promise<CreateResult> {
@@ -49,7 +49,8 @@ export async function createReservation(a: Args): Promise<CreateResult> {
   // Paramètres administrables (avec valeurs par défaut sûres)
   const { data: settings } = await db.from("application_settings").select("key, value").in("key", ["half_day_slots", "rental_day_rule", "hold_duration_minutes"]);
   const s = Object.fromEntries((settings ?? []).map((r) => [r.key, r.value]));
-  const slots = Array.isArray(s.half_day_slots) ? s.half_day_slots : DEFAULT_SLOTS;
+  const baseSlots: HalfDaySlot[] = Array.isArray(s.half_day_slots) ? s.half_day_slots : DEFAULT_SLOTS;
+  const slots = a.admin?.customSlot ? [...baseSlots, a.admin.customSlot] : baseSlots;
   const day = s.rental_day_rule?.pickup_time && s.rental_day_rule?.return_time ? s.rental_day_rule : DEFAULT_DAY;
   const holdMinutes = a.admin ? a.admin.holdMinutes : typeof s.hold_duration_minutes === "number" ? s.hold_duration_minutes : 35;
 

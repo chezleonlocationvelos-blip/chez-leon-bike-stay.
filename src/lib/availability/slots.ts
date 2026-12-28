@@ -51,3 +51,15 @@ function ymd(s: string): [number, number, number] {
 export function overlaps(a: { start: Date; end: Date }, b: { start: Date; end: Date }): boolean {
   return a.start < b.end && b.start < a.end;
 }
+
+/** Demi-journée sur mesure (réservation par téléphone) : 4 h à partir de l'heure choisie, entre 8h et 18h30. */
+export const CUSTOM_SLOT_ID = "custom";
+export function fourHourSlot(start: string): HalfDaySlot | null {
+  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(start);
+  if (!m) return null;
+  const from = Number(m[1]) * 60 + Number(m[2]);
+  const to = from + 4 * 60;
+  if (from < 8 * 60 || to > 18 * 60 + 30) return null;
+  const hhmm = (n: number) => `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
+  return { id: CUSTOM_SLOT_ID, start: hhmm(from), end: hhmm(to) };
+}

@@ -12,6 +12,7 @@ const errors: Record<string, string> = {
   customer: "Vérifiez le prénom et le téléphone (et l’e-mail s’il est rempli).",
   email_required: "Pour envoyer un lien de paiement, il faut l’e-mail du client.",
   period: "Vérifiez les dates.",
+  start_time: "Heure de départ entre 8h et 14h30 (retour au plus tard 18h30).",
   past: "Ce créneau est déjà passé.",
   too_long: "30 jours maximum.",
   quantity: "Vérifiez les quantités.",
@@ -51,10 +52,15 @@ export default async function NewReservation({ searchParams }: { searchParams: P
             <label className="flex flex-col gap-1 text-sm">Retour (journée, vide = même jour)<input className={field} type="date" name="end_date" min={today} /></label>
             <label className="flex flex-col gap-1 text-sm">Date (demi-journée)<input className={field} type="date" name="date" min={today} defaultValue={today} /></label>
             <label className="flex flex-col gap-1 text-sm">Créneau (demi-journée)
-              <select className={field} name="slot" defaultValue="morning">
+              <select className={field} name="slot" defaultValue="custom">
+                <option value="custom">4 h à l’heure de mon choix</option>
                 <option value="morning">Matin, 9h – 13h</option>
                 <option value="afternoon">Après-midi, 14h30 – 18h30</option>
               </select>
+            </label>
+            <label className="flex flex-col gap-1 text-sm">Heure de départ (4 h à l’heure de mon choix)
+              <input className={field} type="time" name="start_time" min="08:00" max="14:30" step={900} defaultValue="10:00" />
+              <span className="text-xs">Retour 4 h plus tard. Ex. : 10h → 14h. Prix d’une demi-journée.</span>
             </label>
           </div>
         </fieldset>

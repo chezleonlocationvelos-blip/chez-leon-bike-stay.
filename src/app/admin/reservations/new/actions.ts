@@ -8,6 +8,7 @@ import { MAX_PANNIERS, MAX_PER_TYPE, parseQuantity, periodSchema } from "@/lib/r
 import { accessoryField, loadCatalog, qtyField } from "@/lib/reservations/catalog";
 import { SHOP_SLUG } from "@/lib/accommodations";
 import { notify, sendPaymentLink } from "@/lib/email/notify";
+import { CUSTOM_SLOT_ID, fourHourSlot } from "@/lib/availability/slots";
 
 /** Le lien de paiement garde les vélos de côté 48 h ; « à la boutique » est confirmé tout de suite. */
 const LINK_HOLD_MINUTES = 48 * 60;
@@ -30,6 +31,9 @@ export async function createManualReservation(formData: FormData) {
   if (!c.success) return back("customer");
   if (c.data.pay === "link" && !c.data.email) return back("email_required");
 
+  // Demi-journée sur mesure : 4 h à partir de l'heure saisie.
+  const customSlot = raw.mode === "half_day" && raw.slot === CUSTOM_SLOT_ID ? fourHourSlot(String(raw.start_time ?? "")) : null;
+  if (raw.mode === "half_day" && raw.slot === CUSTOM_SLOT_ID && !customSlot) return back("start_time");
   const period = periodSchema.safeParse(
     raw.mode === "half_day"
       ? { mode: "half_day", date: raw.date, slot: raw.slot }
@@ -58,7 +62,7 @@ export async function createManualReservation(formData: FormData) {
   const result = await createReservation({
     slug: SHOP_SLUG, period: period.data, lines, accessories,
     customer: { first_name: c.data.first_name, last_name: c.data.last_name || "-", email: c.data.email, phone: c.data.phone },
-    admin: { holdMinutes: c.data.pay === "link" ? LINK_HOLD_MINUTES : 60 },
+    admin: { holdMinutes: c.data.pay === "link" ? LINK_HOLD_MINUTES : 60, ...(customSlot ? { customSlot } : {}) },
   });
   if (!result.ok) return back(result.error.toLowerCase());
 

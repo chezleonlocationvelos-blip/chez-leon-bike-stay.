@@ -17,7 +17,7 @@ import { notify } from "@/lib/email/notify";
 const HOLDING = ["pending_payment", "pending_deposit", "confirmed", "access_preparing", "ready", "in_progress", "return_declared"];
 
 export type CreateResult =
-  | { ok: true; token: string }
+  | { ok: true; token: string; reservationId: string; toPay: number }
   | { ok: false; error: "NOT_FOUND" | "PAST" | "TOO_LONG" | "EMPTY" | "NO_BIKES" | "NO_PANNIERS" | "CONFLICT" | "RATE_LIMIT" | "PROMO" | "GIFT_CARD" | "SERVER" };
 
 type Args = {
@@ -36,6 +36,8 @@ type Args = {
   giftRecipient?: string;
   /** Langue du client, pour les e-mails et la page de réservation. */
   locale?: "fr" | "en";
+  /** Réservation saisie par le gérant (téléphone) : pas de limite anti-abus, blocage plus long pour le lien de paiement. */
+  admin?: { holdMinutes: number };
 };
 
 export async function createReservation(a: Args): Promise<CreateResult> {
@@ -49,7 +51,7 @@ export async function createReservation(a: Args): Promise<CreateResult> {
   const s = Object.fromEntries((settings ?? []).map((r) => [r.key, r.value]));
   const slots = Array.isArray(s.half_day_slots) ? s.half_day_slots : DEFAULT_SLOTS;
   const day = s.rental_day_rule?.pickup_time && s.rental_day_rule?.return_time ? s.rental_day_rule : DEFAULT_DAY;
-  const holdMinutes = typeof s.hold_duration_minutes === "number" ? s.hold_duration_minutes : 35;
+  const holdMinutes = a.admin ? a.admin.holdMinutes : typeof s.hold_duration_minutes === "number" ? s.hold_duration_minutes : 35;
 
   let period;
   try {
@@ -145,7 +147,7 @@ export async function createReservation(a: Args): Promise<CreateResult> {
     db.from("reservations").select("id", { count: "exact", head: true })
       .eq("status", "pending_payment").gt("created_at", since).eq("accommodation_id", acc.id),
   ]);
-  if ((byEmail ?? 0) >= 3 || (byAcc ?? 0) >= 30) return { ok: false, error: "RATE_LIMIT" };
+  if (!a.admin && ((byEmail ?? 0) >= 3 || (byAcc ?? 0) >= 30)) return { ok: false, error: "RATE_LIMIT" };
 
   const { token, hash } = generateAccessToken();
   const { data: reservationId, error } = await db.rpc("create_reservation_draft", {
@@ -173,6 +175,7 @@ export async function createReservation(a: Args): Promise<CreateResult> {
     ...(gift ? { gift_card_id: gift.id, gift_card_cents: giftCents } : {}),
     ...(a.giftRecipient ? { gift_recipient: a.giftRecipient } : {}),
     ...(a.locale === "en" ? { locale: "en" } : {}),
+    ...(a.admin ? { source: "admin" } : {}),
   };
   if (Object.keys(extra).length > 0 && typeof reservationId === "string") {
     const { error: e2 } = await db.from("reservations").update(extra).eq("id", reservationId);
@@ -188,5 +191,5 @@ export async function createReservation(a: Args): Promise<CreateResult> {
     if (e3) return { ok: false, error: e3.message.includes("GIFT_INSUFFICIENT") ? "GIFT_CARD" : "SERVER" };
     try { await notify(reservationId, "confirmation"); } catch (e) { console.error("email confirmation", e instanceof Error ? e.message : e); }
   }
-  return { ok: true, token };
+  return { ok: true, token, reservationId: reservationId as string, toPay };
 }

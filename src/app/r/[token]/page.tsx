@@ -58,7 +58,13 @@ export default async function ReservationPage({
   // Boutique : choix entre paiement complet et acompte de 30 % (le reste au retrait).
   const advanceOffer = counter ? advanceCents(r.total_cents) : null;
   const paidAdvance = r.payment_plan === "advance" && r.advance_cents ? r.advance_cents : null;
-  const balanceDue = paidAdvance && !r.balance_paid_at ? r.total_cents - paidAdvance : 0;
+  const atShop = r.payment_plan === "shop";
+  const balanceDue = atShop ? (r.balance_paid_at ? 0 : r.total_cents) : paidAdvance && !r.balance_paid_at ? r.total_cents - paidAdvance : 0;
+  // Réservation prise par téléphone avec lien de paiement : les vélos sont gardés plus longtemps.
+  const { data: hold } = r.status === "pending_payment"
+    ? await db.from("availability_holds").select("expires_at").eq("reservation_id", r.id).order("expires_at").limit(1).maybeSingle()
+    : { data: null };
+  const longHold = hold && new Date(hold.expires_at).getTime() - now > 2 * 3600 * 1000;
   const errorMessages: Record<string, string> = en ? {
     too_early: "The deposit can be authorised in the 24 hours before pick-up.",
     not_payable: "This action is no longer possible for this booking.",
@@ -98,6 +104,9 @@ export default async function ReservationPage({
             <li className="flex justify-between text-forest"><span>{L("Carte cadeau", "Gift card")}</span><span>−{euros(r.gift_card_cents)}</span></li>
           )}
           <li className="flex justify-between border-t border-line pt-2 font-semibold"><span>Total</span><span>{euros(r.total_cents)}</span></li>
+          {atShop && (
+            <li className="flex justify-between font-semibold"><span>{r.balance_paid_at ? L("Réglé à la boutique", "Paid at the shop") : L("À régler à la boutique, au retrait", "To pay at the shop on pick-up")}</span><span>{euros(r.total_cents)}</span></li>
+          )}
           {paidAdvance && (
             <>
               <li className="flex justify-between text-sm text-forest"><span>{L("Acompte payé en ligne", "Deposit paid online")}</span><span>{euros(paidAdvance)}</span></li>
@@ -113,7 +122,9 @@ export default async function ReservationPage({
 
       {r.status === "pending_payment" && (
         <section className="flex flex-col gap-3 rounded-xl2 bg-accent/30 p-4">
-          <p>{L("Vos vélos sont bloqués quelques minutes. Finalisez le paiement pour confirmer.", "Your bikes are held for a few minutes. Complete the payment to confirm.")}</p>
+          <p>{longHold && hold
+            ? (en ? `Your bikes are set aside until ${formatParis(hold.expires_at)}. Complete the payment to confirm.` : `Vos vélos sont mis de côté jusqu’au ${formatParis(hold.expires_at)}. Finalisez le paiement pour confirmer.`)
+            : L("Vos vélos sont bloqués quelques minutes. Finalisez le paiement pour confirmer.", "Your bikes are held for a few minutes. Complete the payment to confirm.")}</p>
           {demo ? (
             <form action={simulateDemoPayment.bind(null, token)}>
               <p className="mb-2 text-sm font-semibold">MODE DÉMONSTRATION : aucun vrai paiement ni caution.</p>
@@ -158,7 +169,7 @@ export default async function ReservationPage({
 
       {r.status === "cancelled" && <p role="alert" className="rounded-xl2 bg-red-50 p-3 text-red-800">{L("Cette réservation a expiré faute de paiement. Vous pouvez refaire une réservation.", "This booking expired because it wasn’t paid. You can make a new booking.")}</p>}
 
-      {live && ["confirmed"].includes(r.status) && !depositOk && (
+      {live && !atShop && ["confirmed"].includes(r.status) && !depositOk && (
         <section className="flex flex-col gap-3 rounded-xl2 bg-accent/30 p-4">
           <h2 className="text-lg font-semibold">{en ? "Deposit:" : "Caution :"} {euros(r.deposit_amount_cents)}</h2>
           <p className="text-sm">{L("Il s’agit d’une empreinte bancaire : rien n’est débité, et elle est libérée à la restitution du matériel en bon état.", "This is a card pre-authorisation: nothing is charged, and it is released when the equipment is returned in good condition.")}</p>
@@ -179,7 +190,7 @@ export default async function ReservationPage({
           {en
             ? <p>Just give your booking number <strong>{r.number}</strong>. Please bring the bikes back to the shop by {formatParis(r.end_at)}.</p>
             : <p>Présentez simplement votre numéro de réservation <strong>{r.number}</strong>. Retour des vélos à la boutique au plus tard le {formatParis(r.end_at)}.</p>}
-          {balanceDue > 0 && <p className="font-semibold">{en ? `Left to pay on pick-up: ${euros(balanceDue)} (card or cash).` : `Reste à régler au retrait : ${euros(balanceDue)} (carte ou espèces).`}</p>}
+          {balanceDue > 0 && <p className="font-semibold">{atShop ? (en ? `To pay on pick-up: ${euros(balanceDue)} (card or cash), plus the deposit at the shop.` : `À régler au retrait : ${euros(balanceDue)} (carte ou espèces). La caution se fait à la boutique.`) : en ? `Left to pay on pick-up: ${euros(balanceDue)} (card or cash).` : `Reste à régler au retrait : ${euros(balanceDue)} (carte ou espèces).`}</p>}
         </section>
       )}
       {hosted && ["confirmed", "ready", "in_progress"].includes(r.status) && (

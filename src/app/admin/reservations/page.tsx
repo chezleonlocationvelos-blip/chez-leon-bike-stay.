@@ -20,7 +20,10 @@ export default async function AdminReservations() {
 
   return (
     <section>
-      <h1 className="mb-4 text-2xl font-bold text-forest">Réservations</h1>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold text-forest">Réservations</h1>
+        <Link href="/admin/reservations/new" className="rounded-pill bg-accent px-5 py-2.5 font-button font-bold text-charcoal">+ Ajouter une réservation</Link>
+      </div>
       {rows.length === 0 ? <p>Aucune réservation.</p> : (
         <div className="overflow-x-auto rounded-xl2 bg-white">
           <table className="w-full text-left text-sm">
@@ -35,7 +38,7 @@ export default async function AdminReservations() {
                   <td className="px-4 py-3">{r.accommodations?.name}</td>
                   <td className="px-4 py-3">{formatParis(r.start_at)}</td>
                   <td className="px-4 py-3">{reservationStatusLabels[r.status] ?? r.status}</td>
-                  <td className="px-4 py-3">{euros(r.total_cents)}{r.payment_plan === "advance" && r.advance_cents && !r.balance_paid_at && r.status !== "cancelled" && <span className="ml-2 rounded bg-red-50 px-2 text-xs font-semibold text-red-800">reste {euros(r.total_cents - r.advance_cents)}</span>}</td>
+                  <td className="px-4 py-3">{euros(r.total_cents)}{r.payment_plan === "advance" && r.advance_cents && !r.balance_paid_at && r.status !== "cancelled" && <span className="ml-2 rounded bg-red-50 px-2 text-xs font-semibold text-red-800">reste {euros(r.total_cents - r.advance_cents)}</span>}{r.payment_plan === "shop" && !r.balance_paid_at && r.status !== "cancelled" && <span className="ml-2 rounded bg-red-50 px-2 text-xs font-semibold text-red-800">à payer en boutique</span>}</td>
                 </tr>
               ))}
             </tbody>

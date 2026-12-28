@@ -82,9 +82,9 @@ export async function markBalancePaid(id: string) {
   const db = createSupabaseServiceClient();
   const { data: r } = await db.from("reservations").select("id, payment_plan, advance_cents, total_cents, balance_paid_at")
     .eq("id", id).maybeSingle();
-  if (r && r.payment_plan === "advance" && !r.balance_paid_at) {
+  if (r && (r.payment_plan === "advance" || r.payment_plan === "shop") && !r.balance_paid_at) {
     await db.from("reservations").update({ balance_paid_at: new Date().toISOString() }).eq("id", id).is("balance_paid_at", null);
-    await db.from("audit_logs").insert({ actor_id: userId, action: "reservation.balance_paid", entity: "reservation", entity_id: id, details: { amount_cents: r.total_cents - (r.advance_cents ?? 0) } });
+    await db.from("audit_logs").insert({ actor_id: userId, action: "reservation.balance_paid", entity: "reservation", entity_id: id, details: { amount_cents: r.payment_plan === "shop" ? r.total_cents : r.total_cents - (r.advance_cents ?? 0) } });
   }
   revalidatePath(`/admin/reservations/${id}`);
   redirect(`/admin/reservations/${id}?msg=balance_paid`);

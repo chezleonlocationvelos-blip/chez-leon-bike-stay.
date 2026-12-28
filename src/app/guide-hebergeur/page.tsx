@@ -94,7 +94,7 @@ export default function GuideHebergeur() {
         <section aria-labelledby="formules" className="flex flex-col gap-3 rounded-xl2 border border-line bg-white p-5">
           <h2 id="formules" className="font-display text-3xl font-bold text-forest">Deux formules</h2>
           <p><strong>Gratuite : vous êtes présent.</strong> Vous remettez et reprenez les vélos en main propre, et vous touchez 25 % de chaque location. C&apos;est celle décrite dans ce guide.</p>
-          <p><strong>Autonome : boîte à clés.</strong> Pour les hébergements où personne n&apos;est là à l&apos;arrivée ou au départ : une boîte à clés à code, dont vous changez le code à chaque réception, avec 15 % de chaque location pour vous. Parlez-en à Antoine si cela vous intéresse.</p>
+          <p><strong>Autonome : cadenas ou boîte à clés à code.</strong> Pour les hébergements où personne n&apos;est là à l&apos;arrivée ou au départ : vous choisissez un cadenas à code qui attache le vélo à un point fixe, ou une boîte à clés à code qui contient sa clé. Dans les deux cas, vous changez le code à chaque réception, avec 15 % de chaque location pour vous. Parlez-en à Antoine si cela vous intéresse.</p>
         </section>
 
         <section aria-labelledby="voir" className="flex flex-col gap-4">

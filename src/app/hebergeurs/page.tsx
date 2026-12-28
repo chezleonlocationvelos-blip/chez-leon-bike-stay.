@@ -22,7 +22,7 @@ const FAQ: [string, string][] = [
   ["Qui s'occupe des réparations et de l'entretien ?", "Chez Léon contrôle les vélos et les remet en état. Vous signalez simplement un problème."],
   ["Combien de temps cela me prend-il ?", "Environ un quart d'heure par location : remettre les vélos à l'arrivée, les reprendre au départ. Rien d'autre à gérer."],
   ["Et si le client ne rend pas le vélo ou l'abîme ?", "Une caution est bloquée sur sa carte avant le retrait. Elle n'est libérée qu'une fois les vélos contrôlés par Chez Léon."],
-  ["Je ne suis pas là à l'arrivée ou au départ de mes clients.", "C'est la formule autonome : une boîte à clés à code, dont vous changez le code à chaque réception, avec 15 % de chaque location pour vous."],
+  ["Je ne suis pas là à l'arrivée ou au départ de mes clients.", "C'est la formule autonome : un cadenas à code ou une boîte à clés à code, dont vous changez le code à chaque réception, avec 15 % de chaque location pour vous."],
   ["Quand cela démarre-t-il ?", "Pour la saison 2027. Vous pouvez dès maintenant parcourir une démonstration, puis nous en parler."],
 ];
 
@@ -82,10 +82,10 @@ export default function Hebergeurs() {
             </div>
             <div className="rounded-xl2 border border-line bg-white p-5">
               <p className="text-sm font-bold uppercase tracking-wide text-forest">Autonome</p>
-              <p className="font-display text-3xl font-bold text-forest">Boîte à clés</p>
+              <p className="font-display text-3xl font-bold text-forest">Cadenas ou boîte à clés</p>
               <p className="mt-2 text-4xl font-bold">15 %</p>
               <p className="text-sm">de chaque location pour vous</p>
-              <p className="mt-3 text-sm">Pour les arrivées et départs sans personne : le client récupère les clés dans une boîte à code, que vous changez à chaque réception.</p>
+              <p className="mt-3 text-sm">Pour les arrivées et départs sans personne : le client ouvre un cadenas à code ou récupère la clé dans une boîte à code, et vous changez le code à chaque réception.</p>
             </div>
           </div>
           <p className="rounded-xl2 bg-sage/20 p-4 text-sm">

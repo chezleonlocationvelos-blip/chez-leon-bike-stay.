@@ -10,7 +10,7 @@ function buildSteps(bikes: number): Step[] {
     label: bikes > 1 ? `Vélo ${i + 1} sur ${bikes}` : "Le vélo",
     instruction: "Cadenassez le vélo à son emplacement, puis photographiez-le avec l'antivol bien visible et verrouillé.",
   }));
-  steps.push({ kind: "keybox", label: "La boîte à clés", instruction: "Remettez la clé dans la boîte à clés et fermez-la, puis photographiez la boîte fermée (ou son cadenas verrouillé)." });
+  steps.push({ kind: "keybox", label: "Le cadenas ou la boîte à clés", instruction: "Si votre vélo a une boîte à clés, remettez la clé dedans et fermez-la. Dans tous les cas, photographiez le cadenas ou la boîte fermé, code brouillé." });
   return steps;
 }
 
@@ -111,7 +111,7 @@ export function ReturnCamera({ token, reservationNumber, bikes, initialCount, de
         <form action={declare} className="flex flex-col gap-3">
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" name="attest" required className="mt-1 h-5 w-5" />
-            <span>Je certifie avoir cadenassé {bikes > 1 ? "les vélos" : "le vélo"} et remis la clé dans la boîte à clés.</span>
+            <span>Je certifie avoir cadenassé {bikes > 1 ? "les vélos" : "le vélo"} et, le cas échéant, remis la clé dans la boîte à clés.</span>
           </label>
           <button type="submit" className={btn}>Terminer la restitution</button>
         </form>

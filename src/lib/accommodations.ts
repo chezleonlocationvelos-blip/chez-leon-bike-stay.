@@ -1,7 +1,7 @@
 /**
  * Deux façons de louer :
  * - "host_present" : hébergement partenaire, l'hébergeur remet et reprend les vélos en main propre (pas de code ni de boîte à clés), commission versée à l'hébergeur ;
- * - "self_service" : formule autonome, boîte à clés avec code changé à chaque réception, commission versée à l'hébergeur ;
+ * - "self_service" : formule autonome, cadenas ou boîte à clés avec code changé à chaque réception, commission versée à l'hébergeur ;
  * - "counter" : la boutique Chez Léon (Savonnières), retrait et retour au comptoir, sans commission ni code d'accès.
  */
 export type AccommodationMode = "host_present" | "counter" | "self_service";

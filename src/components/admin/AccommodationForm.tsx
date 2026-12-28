@@ -35,7 +35,7 @@ export function AccommodationForm({ values = {}, error }: { values?: Values; err
         <span>Fonctionnement *</span>
         <select name="mode" defaultValue={values.mode ?? "host_present"} className={input}>
           <option value="host_present">Formule gratuite : l'hébergeur est présent, remet et reprend les vélos (avec commission)</option>
-          <option value="self_service">Formule autonome : boîte à clés, code changé à chaque réception (avec commission)</option>
+          <option value="self_service">Formule autonome : cadenas à code ou boîte à clés, code changé à chaque réception (avec commission)</option>
           <option value="counter">Boutique Chez Léon : retrait et retour au comptoir, sans commission</option>
         </select>
         <span className="text-sm text-charcoal/70">Formule gratuite et boutique : pas de code d'accès ni de photos de retour. Formule autonome : code d'accès et photos de retour. En mode boutique, la commission est forcée à 0 %.</span>

@@ -23,6 +23,12 @@ export async function middleware(request: NextRequest) {
     url.pathname = `/h/${SHOP_SLUG}`;
     return remember(NextResponse.rewrite(url));
   }
+  // Une seule adresse pour la page de réservation de la boutique (évite le contenu en double pour Google).
+  if (host === SHOP_HOST && pathname === `/h/${SHOP_SLUG}`) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/";
+    return NextResponse.redirect(url, 308);
+  }
   // Sur Bike & Stay, la page boutique renvoie vers l'adresse de la boutique.
   if (host !== SHOP_HOST && host.endsWith("chezleonlocation.com") && pathname === `/h/${SHOP_SLUG}`) {
     return NextResponse.redirect(`https://${SHOP_HOST}/`, 308);

@@ -19,11 +19,16 @@ const input = "min-h-12 rounded-xl2 border border-line bg-white px-4";
 
 export async function generateMetadata({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { slug } = await params;
-  const t = bookingDict(await getLocale((await searchParams).lang));
+  const lang = (await searchParams).lang;
+  const t = bookingDict(await getLocale(lang));
   return slug === SHOP_SLUG
     ? {
         title: t.metaTitle, description: t.metaDescription,
-        alternates: { languages: { fr: "https://reserver.chezleonlocation.com/?lang=fr", en: "https://reserver.chezleonlocation.com/?lang=en" } },
+        alternates: {
+          // Adresse de référence : la racine du site de réservation (la version anglaise a la sienne).
+          canonical: lang === "en" ? "https://reserver.chezleonlocation.com/?lang=en" : "https://reserver.chezleonlocation.com/",
+          languages: { fr: "https://reserver.chezleonlocation.com/", en: "https://reserver.chezleonlocation.com/?lang=en", "x-default": "https://reserver.chezleonlocation.com/" },
+        },
       }
     : { title: "Louer un vélo – Chez Léon" };
 }

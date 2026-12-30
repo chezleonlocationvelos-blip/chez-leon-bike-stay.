@@ -59,7 +59,7 @@ export default function Home() {
         </section>
 
         <div className="grid gap-6 md:grid-cols-2">
-        <PhotoCard image={PHOTOS.velosChezLeon} eyebrow="Nos vélos" title="Prêts à partir" text="Classiques ou à assistance électrique, deux vélos Chez Léon au bord d'un canal." />
+        <PhotoCard image={PHOTOS.velosChezLeon} eyebrow="Nos vélos" title="Prêts à partir" text="Des vélos classiques, entretenus par Chez Léon et prêts à partir." />
         <PhotoCard image={PHOTOS.savonnieres} eyebrow="Savonnières" title="Au cœur du Val de Loire" text="Chez Léon est installé à Savonnières, en Touraine, au bord du Cher." />
 
         </div>

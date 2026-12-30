@@ -21,7 +21,7 @@ const STEPS: [string, string][] = [
 
 const FAQ: [string, string][] = [
   ["Qui fournit et entretient les vélos ?", "Chez Léon : vélos, casques, antivols, entretien et réparations. Vous n'achetez rien."],
-  ["Et si un vélo est abîmé ou non rendu ?", "Une caution est bloquée sur la carte du client. Elle n'est libérée qu'après contrôle des vélos."],
+  ["Et si un vélo est abîmé ou non rendu ?", "Une caution est bloquée sur la carte du client. C’est moi qui contrôle les vélos et qui la libère : vous n’avez rien à gérer."],
   ["Je ne suis pas là à l'arrivée ou au départ.", "Formule autonome : un cadenas à code ou une boîte à clés à code, changé à chaque réception. 15 % pour vous."],
   ["Quand cela démarre-t-il ?", "Pour la saison 2027."],
 ];

@@ -1,3 +1,4 @@
+import { PhotoCard } from "@/components/PhotoCard";
 import Link from "next/link";
 import { Reviews } from "@/components/Reviews";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -58,17 +59,8 @@ export default function Home() {
         </section>
 
         <div className="grid gap-6 md:grid-cols-2">
-        <section className="overflow-hidden rounded-xl2 border border-line bg-white">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={PHOTOS.velosChezLeon} alt="Deux vélos Chez Léon appuyés à un muret au bord d'un canal" className="h-44 w-full object-cover md:h-56" />
-          <p className="p-4 text-sm">Des vélos prêts à partir, classiques ou à assistance électrique.</p>
-        </section>
-
-        <section className="overflow-hidden rounded-xl2 border border-line bg-white">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={PHOTOS.savonnieres} alt="Panneau d'entrée de Savonnières, au bord du Cher" className="h-44 w-full object-cover md:h-56" />
-          <p className="p-4 text-sm">Chez Léon est installé à Savonnières, en Touraine, au cœur du Val de Loire.</p>
-        </section>
+        <PhotoCard image={PHOTOS.velosChezLeon} eyebrow="Nos vélos" title="Prêts à partir" text="Classiques ou à assistance électrique, deux vélos Chez Léon au bord d'un canal." />
+        <PhotoCard image={PHOTOS.savonnieres} eyebrow="Savonnières" title="Au cœur du Val de Loire" text="Chez Léon est installé à Savonnières, en Touraine, au bord du Cher." />
 
         </div>
 

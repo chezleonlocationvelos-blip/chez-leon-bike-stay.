@@ -13,7 +13,7 @@ const config: Config = {
         accent: "#EAD6B5",   // beige des boutons du site
         line: "#D5DCC8",     // contours discrets des champs et cartes
       },
-      borderRadius: { xl2: "3px", pill: "999px" },
+      borderRadius: { xl2: "24px", pill: "999px" },
       fontFamily: {
         sans: ["var(--font-roboto)", "Roboto", "sans-serif"],
         display: ["var(--font-amatic)", "'Amatic SC'", "sans-serif"],

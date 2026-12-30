@@ -64,7 +64,7 @@ export function SiteHeader({ variant = "stay", locale }: { variant?: "stay" | "s
   const link = "rounded-xl2 px-3 py-2 font-button text-forest hover:bg-sage/20";
 
   return (
-    <header className="sticky top-0 z-[1100] border-b border-line bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-[1100] border-b border-line/70 bg-white/80 backdrop-blur-xl backdrop-saturate-150">
       <div className="mx-auto flex max-w-none items-center justify-between px-6 md:px-12 py-2">
         <a href={home} aria-label={en ? "Chez Léon, back to home page" : "Chez Léon, retour à l'accueil"} className="flex items-center gap-3">
           <img src="/logo.png" alt="" width={48} height={48} className="h-12 w-12 object-contain" />

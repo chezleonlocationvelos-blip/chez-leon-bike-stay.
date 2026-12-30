@@ -25,6 +25,22 @@ const FAQ: [string, string][] = [
   ["Quand cela démarre-t-il ?", "Pour la saison 2027."],
 ];
 
+/** Carte photo plein cadre, comme sur chezleonlocation.com : image, voile sombre, petite étiquette, grand titre, texte et bouton beige. */
+function PhotoCard({ image, eyebrow, title, big, text, href, cta }: { image: string; eyebrow: string; title: string; big?: string; text: string; href?: string; cta?: string }) {
+  const body = (
+    <div className="flex min-h-[22rem] flex-col justify-end gap-2 p-6 text-white">
+      <p className="text-xs font-bold uppercase tracking-wide text-accent">{eyebrow}</p>
+      <h3 className="font-display text-5xl font-bold leading-none">{title}</h3>
+      {big && <p className="font-display text-6xl font-bold leading-none text-accent">{big}</p>}
+      <p className="text-sm text-white/95">{text}</p>
+      {cta && <span className="mt-2 inline-flex min-h-11 w-fit items-center rounded-pill bg-accent px-5 font-button font-bold text-charcoal">{cta}</span>}
+    </div>
+  );
+  const style = { backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.05) 25%, rgba(20,26,10,0.88) 100%), url(${image})` };
+  const cls = "overflow-hidden rounded-3xl bg-sage bg-cover bg-center";
+  return href ? <Link href={href} style={style} className={`${cls} block transition hover:shadow-lg`}>{body}</Link> : <div style={style} className={cls}>{body}</div>;
+}
+
 export default function Hebergeurs() {
   return (
     <>
@@ -38,11 +54,11 @@ export default function Hebergeurs() {
           <a href="#simulateur" className="inline-flex min-h-12 items-center justify-center rounded-pill border border-forest bg-white px-6 font-button font-bold text-forest hover:bg-sage/20">Estimer mes revenus</a>
         </div>
 
-        <section aria-labelledby="zero" className="rounded-xl2 bg-accent p-5 text-charcoal">
+        <section aria-labelledby="zero" className="rounded-3xl bg-accent p-5 text-charcoal">
           <h2 id="zero" className="font-display text-4xl font-bold md:text-5xl">Formule gratuite : 0 € pour vous</h2>
           <ul className="mt-3 grid gap-3 sm:grid-cols-3">
             {[["0 €", "d'abonnement"], ["0 €", "de matériel à acheter"], ["0 €", "d'installation"]].map(([n, t]) => (
-              <li key={t} className="rounded-xl2 bg-white/70 p-4 text-center">
+              <li key={t} className="rounded-3xl bg-white/70 p-4 text-center">
                 <p className="font-display text-5xl font-bold text-forest">{n}</p>
                 <p className="text-sm">{t}</p>
               </li>
@@ -52,7 +68,7 @@ export default function Hebergeurs() {
         </section>
 
         <section aria-labelledby="exemple" className="grid items-center gap-5 md:grid-cols-2">
-          <div className="rounded-xl2 border border-line bg-white p-6">
+          <div className="rounded-3xl border border-line bg-white p-6">
             <h2 id="exemple" className="font-display text-4xl font-bold text-forest md:text-5xl">Un exemple concret</h2>
             <p className="mt-3">Un client loue 2 vélos pendant 3 jours : 114 €.</p>
             <p className="mt-1 font-display text-5xl font-bold text-forest">28,50 € pour vous</p>
@@ -60,7 +76,7 @@ export default function Hebergeurs() {
           </div>
           <div className="flex flex-col gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/photos/velos-chez-leon.jpg" alt="Les vélos Chez Léon" width={1400} height={783} loading="lazy" className="h-48 w-full rounded-xl2 object-cover sm:h-56" />
+            <img src="/photos/velos-chez-leon.jpg" alt="Les vélos Chez Léon" width={1400} height={783} loading="lazy" className="h-48 w-full rounded-3xl object-cover sm:h-56" />
             <p><strong className="text-forest">Je suis Antoine,</strong> loueur de vélos à Savonnières depuis deux ans. Je fournis et j&apos;entretiens les vélos : une activité de plus pour vos hôtes, sans rien changer à votre organisation.</p>
           </div>
         </section>
@@ -69,7 +85,7 @@ export default function Hebergeurs() {
           <h2 id="comment" className="font-display text-5xl font-bold text-forest md:text-6xl">Comment ça marche</h2>
           <ol className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
             {STEPS.map(([title, text], i) => (
-              <li key={title} className="flex flex-col gap-2 rounded-xl2 border border-line bg-white p-5 transition hover:shadow-md">
+              <li key={title} className="flex flex-col gap-2 rounded-3xl border border-line bg-white p-5 transition hover:shadow-md">
                 <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-forest font-bold text-white">{i + 1}</span>
                 <span><strong className="text-forest">{title}.</strong> {text}</span>
               </li>
@@ -77,7 +93,7 @@ export default function Hebergeurs() {
           </ol>
         </section>
 
-        <section id="contact" aria-labelledby="contact-t" className="scroll-mt-24 grid gap-5 rounded-xl2 bg-accent p-5 text-charcoal sm:grid-cols-[110px_1fr]">
+        <section id="contact" aria-labelledby="contact-t" className="scroll-mt-24 grid gap-5 rounded-3xl bg-accent p-5 text-charcoal sm:grid-cols-[110px_1fr]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/snookie/snookie.png" alt="Snookie, la mascotte de Chez Léon, avec son casque de vélo" width={680} height={880} loading="lazy" className="mx-auto hidden h-32 w-auto sm:block" />
           <div>
@@ -94,23 +110,10 @@ export default function Hebergeurs() {
         <div className="grid gap-10 lg:grid-cols-2 lg:items-start">
         <section aria-labelledby="formules" className="flex flex-col gap-4">
           <h2 id="formules" className="font-display text-5xl font-bold text-forest md:text-6xl">Deux formules</h2>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-xl2 border border-line bg-white p-5">
-              <p className="text-sm font-bold uppercase tracking-wide text-forest">Gratuite</p>
-              <p className="font-display text-3xl font-bold text-forest">Je suis présent</p>
-              <p className="mt-2 text-4xl font-bold">25 %</p>
-              <p className="text-sm">de chaque location pour vous</p>
-              <p className="mt-3 text-sm">Vous remettez et reprenez les vélos en main propre.</p>
-            </div>
-            <div className="rounded-xl2 border border-line bg-white p-5">
-              <p className="text-sm font-bold uppercase tracking-wide text-forest">Autonome</p>
-              <p className="font-display text-3xl font-bold text-forest">Cadenas ou boîte à clés</p>
-              <p className="mt-2 text-4xl font-bold">15 %</p>
-              <p className="text-sm">de chaque location pour vous</p>
-              <p className="mt-3 text-sm">Pour les arrivées sans personne : le client ouvre avec un code.</p>
-            </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <PhotoCard image="/photos/velo-colza.jpg" eyebrow="Gratuite · je suis présent" title="25 %" text="de chaque location pour vous. Vous remettez et reprenez les vélos en main propre." />
+            <PhotoCard image="/photos/savonnieres.jpg" eyebrow="Autonome · cadenas ou boîte à clés" title="15 %" text="de chaque location pour vous. Pour les arrivées sans personne : le client ouvre avec un code." />
           </div>
-          
         </section>
 
         <section id="simulateur" aria-labelledby="simu" className="scroll-mt-24 flex flex-col gap-4">
@@ -123,26 +126,17 @@ export default function Hebergeurs() {
         <section aria-labelledby="demos" className="flex flex-col gap-4">
           <h2 id="demos" className="font-display text-5xl font-bold text-forest md:text-6xl">Découvrez-le vous-même</h2>
           <p>Données fictives, sans mot de passe.</p>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Link href="/demo/partner" className="rounded-xl2 border border-line bg-white p-5 hover:bg-sage/20">
-              <span className="font-display text-3xl font-bold text-forest">Votre espace</span>
-              <span className="mt-1 block text-sm">Commissions et réservations.</span>
-            </Link>
-            <Link href="/h/demo-camping-cher" className="rounded-xl2 border border-line bg-white p-5 hover:bg-sage/20">
-              <span className="font-display text-3xl font-bold text-forest">Vos clients</span>
-              <span className="mt-1 block text-sm">Ce que voit le vacancier.</span>
-            </Link>
-            <Link href="/demo/yourte-castanea" className="rounded-xl2 border border-line bg-white p-5 hover:bg-sage/20">
-              <span className="font-display text-3xl font-bold text-forest">Un cas réel</span>
-              <span className="mt-1 block text-sm">Une yourte, pas à pas.</span>
-            </Link>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <PhotoCard href="/demo/partner" image="/photos/velos-chez-leon.jpg" eyebrow="Pour vous" title="Votre espace" text="Commissions et réservations." cta="Voir" />
+            <PhotoCard href="/h/demo-camping-cher" image="/photos/famille/chez-leon-balade-chemin.jpg" eyebrow="Pour vos clients" title="Leur page" text="Ce que voit le vacancier." cta="Voir" />
+            <PhotoCard href="/demo/yourte-castanea" image="/photos/famille/chez-leon-groupe-velos.jpg" eyebrow="Un cas réel" title="Une yourte" text="Pas à pas, avec ses vélos." cta="Voir" />
           </div>
         </section>
 
         <section aria-labelledby="faq" className="grid gap-3 lg:grid-cols-2 lg:items-start">
           <h2 id="faq" className="font-display lg:col-span-2 text-5xl font-bold text-forest md:text-6xl">Vos questions</h2>
           {FAQ.map(([q, a]) => (
-            <details key={q} className="rounded-xl2 border border-line bg-white p-4">
+            <details key={q} className="rounded-3xl border border-line bg-white p-4">
               <summary className="cursor-pointer font-medium text-forest">{q}</summary>
               <p className="mt-2 text-sm">{a}</p>
             </details>

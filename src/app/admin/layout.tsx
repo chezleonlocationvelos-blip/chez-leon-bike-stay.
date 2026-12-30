@@ -15,6 +15,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/admin/pricing", label: "Tarifs et cautions" },
     { href: "/admin/partners", label: "Partenaires" },
     { href: "/admin/avis", label: "Avis" },
+    { href: "/admin/demandes", label: "Demandes hébergeurs" },
   ];
   return (
     <div className="mx-auto max-w-none p-6 md:px-12">

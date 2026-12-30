@@ -4,6 +4,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { PageHero } from "@/components/PageHero";
 import { SiteFooter } from "@/components/SiteFooter";
 import HostSimulator from "@/components/partner/HostSimulator";
+import HostLeadForm from "@/components/partner/HostLeadForm";
 
 export const metadata: Metadata = {
   title: "Hébergeurs : proposez des vélos à vos clients – Chez Léon Bike & Stay",
@@ -28,12 +29,12 @@ export default function Hebergeurs() {
   return (
     <>
       <SiteHeader />
-      <PageHero eyebrow="Pour les hébergeurs" title="Proposez des vélos à vos clients">
-        Sans achat, sans abonnement, sans encaisser. Vos hôtes réservent en ligne et vous touchez une commission sur chaque location.
+      <PageHero eyebrow="Pour les hébergeurs" title="Un revenu en plus. Zéro investissement.">
+        Vos hôtes réservent un vélo en ligne, vous touchez une commission sur chaque location. Sans achat, sans abonnement, sans encaisser.
       </PageHero>
       <main className="mx-auto flex max-w-none flex-col gap-10 p-6 md:px-12">
         <div className="flex flex-wrap gap-3">
-          <Link href="/demo/partner" className="inline-flex min-h-12 items-center justify-center rounded-pill border border-forest/30 bg-accent px-6 font-button font-bold text-charcoal hover:bg-[#dfc89f]">Voir l&apos;espace hébergeur</Link>
+          <a href="#contact" className="inline-flex min-h-12 items-center justify-center rounded-pill bg-forest px-6 font-button font-bold text-white hover:opacity-90">Je veux en profiter</a>
           <a href="#simulateur" className="inline-flex min-h-12 items-center justify-center rounded-pill border border-forest bg-white px-6 font-button font-bold text-forest hover:bg-sage/20">Estimer mes revenus</a>
         </div>
 
@@ -50,6 +51,20 @@ export default function Hebergeurs() {
           <p className="mt-4 font-medium">Vélos, casques, antivols, paiement, caution et entretien : tout est inclus.</p>
         </section>
 
+        <section aria-labelledby="exemple" className="grid items-center gap-5 md:grid-cols-2">
+          <div className="rounded-xl2 border border-line bg-white p-6">
+            <h2 id="exemple" className="font-display text-4xl font-bold text-forest md:text-5xl">Un exemple concret</h2>
+            <p className="mt-3">Un client loue 2 vélos pendant 3 jours : 114 €.</p>
+            <p className="mt-1 font-display text-5xl font-bold text-forest">28,50 € pour vous</p>
+            <p className="mt-2 text-sm">Sans avoir rien avancé, rien encaissé, rien acheté.</p>
+          </div>
+          <div className="flex flex-col gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/photos/velos-chez-leon.jpg" alt="Les vélos Chez Léon" width={1400} height={783} loading="lazy" className="h-48 w-full rounded-xl2 object-cover sm:h-56" />
+            <p><strong className="text-forest">Je suis Antoine,</strong> loueur de vélos à Savonnières depuis deux ans. Je fournis et j&apos;entretiens les vélos : une activité de plus pour vos hôtes, sans rien changer à votre organisation.</p>
+          </div>
+        </section>
+
         <section aria-labelledby="comment" className="flex flex-col gap-4">
           <h2 id="comment" className="font-display text-5xl font-bold text-forest md:text-6xl">Comment ça marche</h2>
           <ol className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
@@ -60,6 +75,20 @@ export default function Hebergeurs() {
               </li>
             ))}
           </ol>
+        </section>
+
+        <section id="contact" aria-labelledby="contact-t" className="scroll-mt-24 grid gap-5 rounded-xl2 bg-accent p-5 text-charcoal sm:grid-cols-[110px_1fr]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/snookie/snookie.png" alt="Snookie, la mascotte de Chez Léon, avec son casque de vélo" width={680} height={880} loading="lazy" className="mx-auto hidden h-32 w-auto sm:block" />
+          <div>
+            <h2 id="contact-t" className="mb-2 font-display text-4xl font-bold">Intéressé ? Je vous rappelle.</h2>
+            <p className="mb-3">Sans engagement. Le service démarre pour la saison 2027.</p>
+            <HostLeadForm />
+            <p className="mt-3 text-sm">
+              Ou directement : <a className="font-bold underline" href="tel:+33644807189">06 44 80 71 89</a>
+              {" · "}<a className="underline" href="mailto:chezleonlocationvelos@gmail.com">chezleonlocationvelos@gmail.com</a>
+            </p>
+          </div>
         </section>
 
         <div className="grid gap-10 lg:grid-cols-2 lg:items-start">
@@ -120,18 +149,7 @@ export default function Hebergeurs() {
           ))}
         </section>
 
-        <section aria-labelledby="contact" className="grid items-center gap-5 rounded-xl2 bg-accent p-5 text-charcoal sm:grid-cols-[110px_1fr]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/snookie/snookie.png" alt="Snookie, la mascotte de Chez Léon, avec son casque de vélo" width={680} height={880} loading="lazy" className="mx-auto h-32 w-auto" />
-          <div>
-            <h2 id="contact" className="mb-2 font-display text-3xl font-bold">Parlons-en</h2>
-            <p>Une question ? Je réponds vite, sans engagement.</p>
-            <p className="mt-3 text-sm">
-              <a className="font-bold underline" href="mailto:chezleonlocationvelos@gmail.com">chezleonlocationvelos@gmail.com</a>
-              {" · "}<a className="underline" href="tel:+33644807189">06 44 80 71 89</a>
-            </p>
-          </div>
-        </section>
+        
         <SiteFooter />
       </main>
     </>

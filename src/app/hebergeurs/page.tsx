@@ -8,8 +8,8 @@ import { PhotoCard } from "@/components/PhotoCard";
 import HostLeadForm from "@/components/partner/HostLeadForm";
 
 export const metadata: Metadata = {
-  title: "Hébergeurs : proposez des vélos à vos clients – Chez Léon Bike & Stay",
-  description: "Campings, gîtes, hôtels, chambres d'hôtes : proposez la location de vélos à vos clients sur la Loire à Vélo, sans achat de matériel, et touchez une commission sur chaque location.",
+  title: "Gîtes, chambres d'hôtes, petits hôtels : des vélos pour vos hôtes – Chez Léon Bike & Stay",
+  description: "Gîtes, chambres d'hôtes, petits hôtels, hébergements insolites : proposez des vélos à vos hôtes sur la Loire à Vélo, sans achat de matériel, et touchez une commission sur chaque location.",
 };
 
 const STEPS: [string, string][] = [
@@ -20,6 +20,7 @@ const STEPS: [string, string][] = [
 ];
 
 const FAQ: [string, string][] = [
+  ["Mon hébergement est petit, est-ce adapté ?", "Oui, c'est fait pour ça. Quelques vélos suffisent, installés chez vous, sans gestion en plus."],
   ["Qui fournit et entretient les vélos ?", "Chez Léon : vélos, casques, antivols, entretien et réparations. Vous n'achetez rien."],
   ["Et si un vélo est abîmé ou non rendu ?", "Une caution est bloquée sur la carte du client. C’est moi qui contrôle les vélos et qui la libère : vous n’avez rien à gérer."],
   ["Je ne suis pas là à l'arrivée ou au départ.", "Formule autonome : un cadenas à code ou une boîte à clés à code, changé à chaque réception. 15 % pour vous."],
@@ -30,14 +31,24 @@ export default function Hebergeurs() {
   return (
     <>
       <SiteHeader />
-      <PageHero eyebrow="Pour les hébergeurs" title="Un revenu en plus. Zéro investissement.">
-        Vos hôtes réservent un vélo en ligne, vous touchez une commission sur chaque location. Sans achat, sans abonnement, sans encaisser.
+      <PageHero eyebrow="Gîtes, chambres d'hôtes, petits hôtels" title="Un revenu en plus. Zéro investissement.">
+        Vous accueillez, je m'occupe des vélos. Vos hôtes réservent en ligne, vous touchez une commission sur chaque location. Sans achat, sans abonnement, sans encaisser.
       </PageHero>
       <main className="mx-auto flex max-w-none flex-col gap-10 p-6 md:px-12">
         <div className="flex flex-wrap gap-3">
           <a href="#contact" className="inline-flex min-h-12 items-center justify-center rounded-pill bg-forest px-6 font-button font-bold text-white hover:opacity-90">Je veux en profiter</a>
           <a href="#simulateur" className="inline-flex min-h-12 items-center justify-center rounded-pill border border-forest bg-white px-6 font-button font-bold text-forest hover:bg-sage/20">Estimer mes revenus</a>
         </div>
+
+        <section aria-labelledby="pour-qui" className="flex flex-col gap-3">
+          <h2 id="pour-qui" className="font-display text-4xl font-bold text-forest md:text-5xl">Fait pour les petits hébergements</h2>
+          <ul className="flex flex-wrap gap-2">
+            {["Gîtes", "Chambres d'hôtes", "Cabanes, yourtes et insolites", "Petits hôtels de charme", "Campings à la ferme"].map((t) => (
+              <li key={t} className="rounded-pill border border-forest bg-white px-4 py-2 font-medium text-forest">{t}</li>
+            ))}
+          </ul>
+          <p>Pas besoin de place ni de personnel en plus : quelques vélos chez vous, et vos hôtes partent explorer la Loire à Vélo.</p>
+        </section>
 
         <section aria-labelledby="zero" className="rounded-3xl bg-accent p-5 text-charcoal">
           <h2 id="zero" className="font-display text-4xl font-bold md:text-5xl">Formule gratuite : 0 € pour vous</h2>
@@ -62,7 +73,7 @@ export default function Hebergeurs() {
           <div className="flex flex-col gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/photos/velos-chez-leon.jpg" alt="Les vélos Chez Léon" width={1400} height={783} loading="lazy" className="h-48 w-full rounded-3xl object-cover sm:h-56" />
-            <p><strong className="text-forest">Je suis Antoine,</strong> loueur de vélos à Savonnières depuis deux ans. Je fournis et j&apos;entretiens les vélos : une activité de plus pour vos hôtes, sans rien changer à votre organisation.</p>
+            <p><strong className="text-forest">Je suis Antoine,</strong> loueur de vélos à Savonnières depuis deux ans. Je fournis et j&apos;entretiens les vélos : une activité de plus pour vos hôtes, sans rien changer à votre façon d&apos;accueillir.</p>
           </div>
         </section>
 

@@ -114,7 +114,7 @@ export default function Hebergeurs() {
           <div className="grid gap-4 sm:grid-cols-3">
             <PhotoCard href="/demo/partner" image="/photos/velos-chez-leon.jpg" eyebrow="Pour vous" title="Votre espace" text="Commissions et réservations." cta="Voir" />
             <PhotoCard href="/h/demo-camping-cher" image="/photos/famille/chez-leon-balade-chemin.jpg" eyebrow="Pour vos clients" title="Leur page" text="Ce que voit le vacancier." cta="Voir" />
-            <PhotoCard href="/demo/yourte-castanea" image="/photos/famille/chez-leon-groupe-velos.jpg" eyebrow="Un cas réel" title="Une yourte" text="Pas à pas, avec ses vélos." cta="Voir" />
+            <PhotoCard href="/demo/yourte-castanea" image="/photos/famille/chez-leon-groupe-velos.jpg" eyebrow="Démo" title="Exemple de yourte" text="Réservations fictives, pas à pas." cta="Voir" />
           </div>
         </section>
 

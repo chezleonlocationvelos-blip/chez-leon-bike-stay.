@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 const STEPS: [string, string][] = [
   ["Un QR code", "Vous l'affichez chez vous. Nous le fournissons."],
   ["Vos clients réservent", "Ils paient en ligne. Vous n'encaissez rien."],
-  ["Vous remettez les vélos", "En main propre, à l'arrivée."],
+  ["Vos hôtes partent à vélo", "Vous leur confiez les vélos à l'arrivée, ou ils les prennent seuls grâce à un code si vous n'êtes pas là. Casque et antivol inclus."],
   ["Vous touchez votre part", "Versée automatiquement."],
 ];
 
@@ -107,7 +107,7 @@ export default function Hebergeurs() {
         <section aria-labelledby="formules" className="flex flex-col gap-4">
           <h2 id="formules" className="font-display text-5xl font-bold text-forest md:text-6xl">Deux formules</h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            <PhotoCard image="/photos/velo-colza.jpg" eyebrow="Gratuite · je suis présent" title="25 %" text="de chaque location pour vous. Vous remettez et reprenez les vélos en main propre." />
+            <PhotoCard image="/photos/velo-colza.jpg" eyebrow="Gratuite · je suis présent" title="25 %" text="de chaque location pour vous. Vous êtes là : vous confiez les vélos à vos hôtes à leur arrivée et vous les reprenez à leur départ." />
             <PhotoCard image="/photos/savonnieres.jpg" eyebrow="Autonome · cadenas ou boîte à clés" title="15 %" text="de chaque location pour vous. Pour les arrivées sans personne : le client ouvre avec un code." />
           </div>
         </section>
